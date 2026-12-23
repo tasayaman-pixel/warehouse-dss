@@ -9,9 +9,9 @@ import plotly.express as px
 import simpy
 import streamlit as st
 
-st.set_page_config(page_title="DockWise — Smart 3PL Dock Optimizer", page_icon="🚚", layout="wide")
+st.set_page_config(page_title="DockWise — 3PL Dock Intelligence", page_icon="🚚", layout="wide")
 
-# ---------- MODERN SAAS STYLING ----------
+# ---------- EXECUTIVE TELEMETRY UI + ANIMATION ----------
 st.markdown("""
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
@@ -21,134 +21,252 @@ html, body, [class*="css"] {
 }
 
 .stApp {
-    background: linear-gradient(180deg, #F8FAFC 0%, #EFF6FF 100%);
+    background:
+        radial-gradient(circle at 10% 0%, rgba(14, 165, 233, 0.12), transparent 36%),
+        radial-gradient(circle at 92% 8%, rgba(245, 158, 11, 0.11), transparent 34%),
+        linear-gradient(180deg, #F4F7FB 0%, #EEF4FA 100%);
 }
 
-/* Sembunyikan sidebar bawaan */
 [data-testid="stSidebar"], [data-testid="collapsedControl"] {
     display: none !important;
 }
 
-/* Hero Banner */
+@keyframes fadeSlideUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes pulseDot {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.35); opacity: 0.55; }
+}
+
+@keyframes sheen {
+    0% { transform: translateX(-120%) rotate(18deg); }
+    100% { transform: translateX(260%) rotate(18deg); }
+}
+
 .hero {
-    background: linear-gradient(135deg, #1E3A8A 0%, #2563EB 60%, #0EA5E9 100%);
+    background: linear-gradient(125deg, #0F172A 0%, #1D4ED8 52%, #0284C7 100%);
     color: #FFFFFF;
-    padding: 24px 30px;
-    border-radius: 16px;
-    box-shadow: 0 10px 25px -5px rgba(37, 99, 235, 0.25);
-    margin-bottom: 20px;
+    padding: 26px 32px;
+    border-radius: 20px;
+    box-shadow: 0 18px 40px -15px rgba(15, 23, 42, 0.35);
     position: relative;
     overflow: hidden;
+    animation: fadeSlideUp 0.45s ease-out;
 }
-.hero::after {
+.hero::before {
     content: "";
     position: absolute;
-    right: -40px;
-    top: -40px;
-    width: 180px;
-    height: 180px;
-    background: rgba(255, 255, 255, 0.08);
+    top: -40%;
+    left: -30%;
+    width: 34%;
+    height: 200%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.14), transparent);
+    animation: sheen 6.5s ease-in-out infinite;
+}
+.hero-top {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+}
+.live-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(255,255,255,0.14);
+    border: 1px solid rgba(255,255,255,0.22);
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+}
+.live-dot {
+    width: 8px;
+    height: 8px;
     border-radius: 50%;
+    background: #34D399;
+    animation: pulseDot 1.8s infinite;
 }
 .hero h1 {
     color: #FFFFFF;
     margin: 0;
-    font-size: 30px;
+    font-size: 32px;
     font-weight: 800;
-    letter-spacing: -0.5px;
+    letter-spacing: -0.6px;
 }
 .hero p {
     margin: 6px 0 0;
-    color: #E0F2FE;
-    font-size: 14.5px;
+    color: #DBEAFE;
+    font-size: 15px;
 }
 
-/* Card Styling */
-.card {
-    background: #FFFFFF;
-    border-radius: 14px;
-    padding: 18px 20px;
-    border: 1px solid #E2E8F0;
-    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);
-    margin-bottom: 14px;
+.panel {
+    background: rgba(255, 255, 255, 0.92);
+    backdrop-filter: blur(8px);
+    border: 1px solid #DCE5F0;
+    border-radius: 18px;
+    padding: 20px 24px;
+    box-shadow: 0 10px 26px -14px rgba(15, 23, 42, 0.16);
+    margin-bottom: 16px;
+    animation: fadeSlideUp 0.4s ease-out;
 }
-.card-title {
-    font-size: 16px;
-    font-weight: 700;
+.panel-title {
+    font-size: 17px;
+    font-weight: 800;
     color: #0F172A;
     margin-bottom: 4px;
 }
-.card-sub {
-    font-size: 13px;
+.panel-sub {
+    font-size: 13.5px;
     color: #64748B;
+    margin-bottom: 12px;
+}
+
+.scenario-card {
+    background: #FFFFFF;
+    border: 1px solid #CBD5E1;
+    border-left: 6px solid #2563EB;
+    border-radius: 18px;
+    padding: 24px 28px;
+    margin-bottom: 18px;
+    box-shadow: 0 12px 28px -16px rgba(15, 23, 42, 0.2);
+    transition: transform 0.22s ease, box-shadow 0.22s ease;
+    animation: fadeSlideUp 0.45s ease-out;
+}
+.scenario-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 18px 34px -16px rgba(37, 99, 235, 0.28);
+}
+.scenario-title {
+    font-size: 21px;
+    font-weight: 800;
+    color: #0F172A;
+    margin-bottom: 8px;
+}
+.scenario-desc {
+    font-size: 15.5px;
+    line-height: 1.65;
+    color: #334155;
+    margin-bottom: 16px;
+}
+.badge-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+.badge {
+    padding: 7px 14px;
+    border-radius: 10px;
+    font-size: 13.5px;
+    font-weight: 700;
+}
+.b-bay { background: #EFF6FF; color: #1D4ED8; border: 1px solid #BFDBFE; }
+.b-team { background: #ECFDF5; color: #047857; border: 1px solid #A7F3D0; }
+.b-fork { background: #FFFBEB; color: #B45309; border: 1px solid #FDE68A; }
+.b-work { background: #F5F3FF; color: #6D28D9; border: 1px solid #DDD6FE; }
+
+.rank-card {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 16px;
+    padding: 20px 22px;
+    height: 100%;
+    box-shadow: 0 8px 20px -14px rgba(15, 23, 42, 0.2);
+    animation: fadeSlideUp 0.45s ease-out;
+}
+.rank-tag {
+    display: inline-block;
+    font-size: 12px;
+    font-weight: 800;
+    padding: 4px 10px;
+    border-radius: 999px;
     margin-bottom: 10px;
 }
+.rank-name { font-size: 18px; font-weight: 800; color: #0F172A; margin-bottom: 6px; }
+.rank-meta { font-size: 14px; color: #475569; line-height: 1.55; }
 
-/* Metric Cards */
+.chart-note {
+    background: #F8FAFC;
+    border-left: 4px solid #0284C7;
+    border-radius: 0 12px 12px 0;
+    padding: 13px 16px;
+    margin-top: -6px;
+    margin-bottom: 18px;
+    font-size: 14px;
+    color: #334155;
+    line-height: 1.55;
+}
+
 [data-testid="stMetric"] {
     background: #FFFFFF;
-    border: 1px solid #E2E8F0;
+    border: 1px solid #DCE5F0;
     border-top: 4px solid #2563EB;
-    border-radius: 14px;
+    border-radius: 16px;
     padding: 16px 18px;
-    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);
+    box-shadow: 0 8px 22px -16px rgba(15, 23, 42, 0.22);
+    transition: transform 0.2s ease;
 }
-[data-testid="stMetricLabel"] {
-    color: #64748B !important;
-    font-weight: 600 !important;
-    font-size: 13px !important;
-}
-[data-testid="stMetricValue"] {
-    color: #0F172A !important;
-    font-weight: 800 !important;
-    font-size: 24px !important;
-}
+[data-testid="stMetric"]:hover { transform: translateY(-2px); }
+[data-testid="stMetricLabel"] { color: #64748B !important; font-weight: 700 !important; font-size: 12.5px !important; }
+[data-testid="stMetricValue"] { color: #0F172A !important; font-weight: 800 !important; font-size: 24px !important; }
 
-/* Buttons */
 .stButton > button, .stDownloadButton > button, [data-testid="stFormSubmitButton"] > button {
-    border-radius: 10px !important;
-    font-weight: 600 !important;
-    min-height: 42px;
-    transition: all 0.2s ease;
+    border-radius: 12px !important;
+    font-weight: 700 !important;
+    min-height: 44px;
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
 }
 .stButton > button[kind="primary"], [data-testid="stFormSubmitButton"] > button[kind="primary"] {
-    background: linear-gradient(135deg, #2563EB 0%, #1D4ED8 100%) !important;
+    background: linear-gradient(135deg, #2563EB 0%, #0284C7 100%) !important;
     color: #FFFFFF !important;
     border: none;
-    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+    box-shadow: 0 8px 20px -8px rgba(37, 99, 235, 0.55);
+}
+.stButton > button[kind="primary"]:hover, [data-testid="stFormSubmitButton"] > button[kind="primary"]:hover {
+    transform: translateY(-1px);
 }
 
-/* Tabs */
 .stTabs [data-baseweb="tab-list"] {
     gap: 8px;
-    background: #FFFFFF;
-    padding: 6px;
-    border-radius: 12px;
-    border: 1px solid #E2E8F0;
-    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03);
-    margin-bottom: 14px;
+    background: rgba(255,255,255,0.88);
+    padding: 7px;
+    border-radius: 14px;
+    border: 1px solid #DCE5F0;
+    margin-bottom: 16px;
 }
 .stTabs [data-baseweb="tab"] {
-    border-radius: 8px;
-    font-weight: 600;
+    border-radius: 10px;
+    font-weight: 700;
+    font-size: 14px;
     color: #475569;
     padding: 10px 18px;
 }
 .stTabs [aria-selected="true"] {
-    background: #EFF6FF !important;
+    background: linear-gradient(135deg, #EFF6FF 0%, #E0F2FE 100%) !important;
     color: #1D4ED8 !important;
 }
 </style>
 """, unsafe_allow_html=True)
 
+RESOURCE_KEYS = ("num_bays", "num_teams", "num_forklifts", "num_workers")
+
 
 def hero(subtitle, show_logout=False):
+    banner = (
+        f'<div class="hero">'
+        f'<div class="hero-top"><span class="live-pill"><span class="live-dot"></span>DES + AI Decision Engine</span></div>'
+        f'<h1>🚚 DockWise</h1><p>{subtitle}</p></div>'
+    )
     if not show_logout:
-        st.markdown(f'<div class="hero"><h1>🚚 DockWise</h1><p>{subtitle}</p></div>', unsafe_allow_html=True)
+        st.markdown(banner, unsafe_allow_html=True)
         return
-    col_h, col_btn = st.columns([6.5, 1.2], vertical_alignment="center")
+    col_h, col_btn = st.columns([6.8, 1.1], vertical_alignment="center")
     with col_h:
-        st.markdown(f'<div class="hero"><h1>🚚 DockWise</h1><p>{subtitle}</p></div>', unsafe_allow_html=True)
+        st.markdown(banner, unsafe_allow_html=True)
     with col_btn:
         if st.button("Keluar", use_container_width=True):
             st.session_state.clear()
@@ -162,24 +280,24 @@ def secret(key, default=""):
         return default
 
 
-# ---------- LOGIN (demo) ----------
+# ---------- LOGIN ----------
 if not st.session_state.get("login"):
-    hero("Masuk untuk mengoptimalkan antrean & biaya bongkar muat gudang 3PL Anda")
-    _, mid, _ = st.columns([1, 1.15, 1])
+    hero("Masuk untuk mengoptimalkan antrean, spillback parkir & biaya loading dock 3PL")
+    _, mid, _ = st.columns([1, 1.1, 1])
     with mid:
         st.markdown(
-            '<div class="card"><div class="card-title">Selamat Datang Kembali 👋</div>'
-            '<div class="card-sub">Silakan masuk menggunakan akun manajer Anda.</div></div>',
+            '<div class="panel"><div class="panel-title">Login Manajer Operasional</div>'
+            '<div class="panel-sub">Akses dashboard simulasi & rekomendasi investasi.</div></div>',
             unsafe_allow_html=True
         )
         with st.form("login_form"):
-            user = st.text_input("Username", placeholder="Masukkan username")
-            password = st.text_input("Password", type="password", placeholder="Masukkan password")
-            if st.form_submit_button("Masuk ke Dashboard", type="primary", use_container_width=True):
+            user = st.text_input("Username", placeholder="manager")
+            password = st.text_input("Password", type="password", placeholder="••••••••")
+            if st.form_submit_button("Masuk ke DockWise", type="primary", use_container_width=True):
                 if user == secret("APP_USER", "manager") and password == secret("APP_PASSWORD", "gudang"):
                     st.session_state["login"] = True
                     st.rerun()
-                st.error("Username atau password salah. Coba lagi.")
+                st.error("Username atau password salah.")
     st.stop()
 
 hero("Sistem pendukung keputusan investasi resource loading dock berbasis simulasi & AI", show_logout=True)
@@ -193,6 +311,11 @@ def simulate(p, n_rep=30, seed=42):
     if peak_end < peak_start:
         peak_start, peak_end = peak_end, peak_start
     park_cap = int(p.get("parking_cap", 5))
+    num_workers = max(1, int(p.get("num_workers", 16)))
+
+    # Rasio karyawan terhadap jumlah bay memengaruhi kecepatan bongkar efektif (rujukan: tenaga kerja membatasi kapasitas)
+    baseline_workers_per_bay = max(1.0, num_workers / max(1, int(p["num_bays"])))
+    worker_speed_factor = min(1.35, max(0.65, 0.75 + 0.08 * baseline_workers_per_bay))
 
     rows, queues, overflows = [], [], []
     for r in range(n_rep):
@@ -206,16 +329,20 @@ def simulate(p, n_rep=30, seed=42):
             is_peak = peak_start <= t < peak_end
             u = rng.random()
             if is_peak or u < 1 / p["peak_factor"]:
+                eff_unload = max(1.0, p["unloading_time"] / worker_speed_factor)
                 trucks.append({
-                    "arrival": t, "start": None, "end": None,
+                    "arrival": t,
+                    "start": None,
+                    "end": None,
                     "inspect": rng.expovariate(1 / p["inspection_time"]) if p["inspection_time"] else 0,
-                    "unload": rng.expovariate(1 / p["unloading_time"])
+                    "unload": rng.expovariate(1 / eff_unload),
                 })
 
         env = simpy.Environment()
-        bays = simpy.Resource(env, p["num_bays"])
-        teams = simpy.Resource(env, p["num_teams"])
-        forks = simpy.Resource(env, p["num_forklifts"])
+        bays = simpy.Resource(env, int(p["num_bays"]))
+        teams = simpy.Resource(env, int(p["num_teams"]))
+        forks = simpy.Resource(env, int(p["num_forklifts"]))
+        workers = simpy.Resource(env, num_workers)
         queue, overflow = [], []
 
         def truck(x):
@@ -223,17 +350,19 @@ def simulate(p, n_rep=30, seed=42):
             with bays.request() as bay:
                 yield bay
                 yield env.timeout(x["inspect"])
-                with teams.request() as team:
-                    yield team
-                    with forks.request() as fork:
-                        yield fork
-                        x["start"] = env.now
-                        yield env.timeout(x["unload"])
-                        x["end"] = env.now
+                with workers.request() as worker:
+                    yield worker
+                    with teams.request() as team:
+                        yield team
+                        with forks.request() as fork:
+                            yield fork
+                            x["start"] = env.now
+                            yield env.timeout(x["unload"])
+                            x["end"] = env.now
 
         def monitor():
             while True:
-                q_len = len(bays.queue) + len(teams.queue) + len(forks.queue)
+                q_len = len(bays.queue) + len(workers.queue) + len(teams.queue) + len(forks.queue)
                 queue.append(q_len)
                 overflow.append(max(0, q_len - park_cap))
                 yield env.timeout(30)
@@ -283,17 +412,17 @@ Kondisi: {json.dumps(p)}
 Rata-rata tunggu {base['avg_wait']:.1f} menit, denda Rp {base['demurrage']:,.0f} per hari,
 maksimal truk meluber di luar kapasitas parkir ({p['parking_cap']} truk): {base['max_overflow']:.1f} truk.
 Satuan waktu dalam menit, arrival_rate dalam truk/jam, jam sibuk pukul {p['peak_start_hour']:02d}.00-{p['peak_end_hour']:02d}.00.
-Beri 3 skenario penambahan resource yang berbeda. Jawab JSON murni:
-{{"scenarios":[{{"name":"...","num_bays":1,"num_teams":1,"num_forklifts":1,"rationale":"..."}}]}}"""
+Pertimbangkan juga bahwa menambah bay/forklift tanpa menambah karyawan (num_workers) sering kurang optimal.
+Beri 3 skenario penambahan resource yang berbeda (hemat biaya, seimbang/optimal, dan kapasitas maksimal). Jawab JSON murni:
+{{"scenarios":[{{"name":"...","num_bays":1,"num_teams":1,"num_forklifts":1,"num_workers":16,"rationale":"..."}}]}}"""
     text = genai.GenerativeModel("models/gemini-3.5-flash").generate_content(prompt).text
     data = json.loads(re.search(r"\{.*\}", text, re.DOTALL).group(0))["scenarios"]
     for sc in data:
-        for k in ("num_bays", "num_teams", "num_forklifts"):
-            sc[k] = max(p[k], int(sc[k]))
+        for k in RESOURCE_KEYS:
+            sc[k] = max(int(p[k]), int(sc.get(k, p[k])))
     return data
 
 
-# Default parameter awal (selaras dengan konteks jurnal Ramadhanti et al., 2026)
 if "params" not in st.session_state:
     st.session_state["params"] = {
         "arrival_rate": 8.0,
@@ -308,9 +437,13 @@ if "params" not in st.session_state:
         "num_bays": 2,
         "num_teams": 2,
         "num_forklifts": 3,
+        "num_workers": 16,
     }
     st.session_state["costs"] = {
-        "num_bays": 250000, "num_teams": 400000, "num_forklifts": 150000
+        "num_bays": 250000,
+        "num_teams": 400000,
+        "num_forklifts": 150000,
+        "num_workers": 120000,
     }
     st.session_state["base"] = simulate(st.session_state["params"])
     st.session_state["param_saved"] = False
@@ -320,61 +453,52 @@ tabs = st.tabs(["⚙️ 1. Parameter", "📊 2. Hasil Simulasi", "✨ 3. Skenari
 # ---------- TAB 1 ----------
 with tabs[0]:
     st.subheader("Atur Kondisi Operasional Loading Dock")
-    st.caption("Sesuaikan parameter di bawah lalu klik **Simpan & Jalankan Simulasi** untuk memperbarui hasil.")
+    st.caption("Isi parameter di bawah lalu klik **Simpan & Jalankan Simulasi** agar perubahan terbaca.")
 
     p_curr = st.session_state["params"]
     c_curr = st.session_state["costs"]
-    default_peak_pct = int(round((p_curr["peak_factor"] - 1.0) * 100))
+    default_peak_pct = min(400, max(0, int(round((p_curr["peak_factor"] - 1.0) * 100))))
 
     with st.form("param_form"):
         a, b, c = st.columns(3)
         with a:
-            st.markdown(
-                '<div class="card"><div class="card-title">🚛 Kedatangan & Area Parkir</div>'
-                '<div class="card-sub">Pola jam sibuk, batas antrean & denda</div></div>',
-                unsafe_allow_html=True
-            )
+            st.markdown('<div class="panel"><div class="panel-title">🚛 Kedatangan & Area Parkir</div><div class="panel-sub">Jam sibuk, batas parkir & masa tenggang</div></div>', unsafe_allow_html=True)
             arrival = st.number_input("Rata-rata kedatangan (truk/jam)", 1.0, 50.0, float(p_curr["arrival_rate"]))
             peak_range = st.slider(
-                "Rentang jam sibuk (WIB)",
-                min_value=0, max_value=23,
+                "Rentang jam sibuk (WIB)", 0, 23,
                 value=(int(p_curr["peak_start_hour"]), int(p_curr["peak_end_hour"])),
-                help="Geser sesuai jam paling ramai truk datang (rujukan jurnal: 07:00–10:00 WIB)."
+                help="Jam ketika truk paling sering menumpuk."
             )
             peak_pct = st.slider(
-                "Kenaikan truk saat jam sibuk (%)",
-                min_value=0, max_value=200, value=default_peak_pct, step=10,
-                help="Contoh: 50% berarti jumlah truk saat jam sibuk 1,5x lebih ramai dari jam normal."
+                "Kenaikan truk saat jam sibuk (%)", 0, 400, value=default_peak_pct, step=10,
+                help="Rentang 0–400% (0% = datar, 100% = 2x lipat, 400% = 5x lipat saat jam sibuk)."
             )
-            parking_cap = st.number_input(
-                "Kapasitas area parkir antrean (truk)", 1, 50, int(p_curr["parking_cap"]),
-                help="Batas maksimal truk menunggu di dalam gudang sebelum meluber ke luar (rujukan jurnal: 5 truk)."
+            parking_cap = st.number_input("Kapasitas area parkir antrean (truk)", 1, 50, int(p_curr["parking_cap"]))
+            free = st.number_input(
+                "Waktu bebas denda / grace period (menit)", 0, 480, int(p_curr["free_time"]),
+                help="Masa keringanan/toleransi waktu truk berada di area sebelum mulai kena denda."
             )
-            free = st.number_input("Waktu bebas denda (menit)", 0, 480, int(p_curr["free_time"]))
             rate = st.number_input("Tarif demurrage (Rp/jam/truk)", 0, value=int(p_curr["demurrage_rate"]), step=10000)
 
         with b:
-            st.markdown(
-                '<div class="card"><div class="card-title">⏱️ Proses & Kapasitas Dock</div>'
-                '<div class="card-sub">Durasi layanan & jumlah resource aktif</div></div>',
-                unsafe_allow_html=True
-            )
+            st.markdown('<div class="panel"><div class="panel-title">⏱️ Proses, Karyawan & Kapasitas</div><div class="panel-sub">Durasi layanan, SDM & fasilitas aktif</div></div>', unsafe_allow_html=True)
             inspect = st.number_input("Cek dokumen & inspeksi (menit)", 0.0, 120.0, float(p_curr["inspection_time"]))
             unload = st.number_input("Waktu bongkar muat (menit)", 5.0, 180.0, float(p_curr["unloading_time"]))
             bays = st.number_input("Jumlah loading bay", 1, 30, int(p_curr["num_bays"]))
             teams = st.number_input("Jumlah tim bongkar", 1, 30, int(p_curr["num_teams"]))
             forks = st.number_input("Jumlah forklift", 1, 30, int(p_curr["num_forklifts"]))
+            workers = st.number_input(
+                "Jumlah karyawan / tenaga kerja", 1, 120, int(p_curr["num_workers"]),
+                help="Operator/tenaga kerja bongkar muat. Menambah bay atau forklift tanpa karyawan berisiko kurang optimal."
+            )
 
         with c:
-            st.markdown(
-                '<div class="card"><div class="card-title">💰 Biaya Tambahan per Unit / Hari</div>'
-                '<div class="card-sub">Dipakai saat membandingkan skenario AI</div></div>',
-                unsafe_allow_html=True
-            )
-            st.info("Biaya sewa/upah ekstra per hari jika skenario menambah **1 unit** bay, tim, atau forklift.")
+            st.markdown('<div class="panel"><div class="panel-title">💰 Biaya Tambahan per Unit / Hari</div><div class="panel-sub">Biaya sewa/upah ekstra jika menambah 1 unit</div></div>', unsafe_allow_html=True)
+            st.info("Dipakai menghitung investasi tambahan harian saat skenario AI menambah bay, tim, forklift, atau karyawan.")
             cost_bay = st.number_input("Biaya sewa 1 loading bay (Rp/hari)", 0, value=int(c_curr["num_bays"]), step=50000)
             cost_team = st.number_input("Upah 1 tim bongkar (Rp/hari)", 0, value=int(c_curr["num_teams"]), step=50000)
             cost_fork = st.number_input("Biaya sewa 1 forklift (Rp/hari)", 0, value=int(c_curr["num_forklifts"]), step=50000)
+            cost_worker = st.number_input("Upah 1 karyawan tambahan (Rp/hari)", 0, value=int(c_curr["num_workers"]), step=25000)
 
         submitted = st.form_submit_button("Simpan & Jalankan Simulasi", type="primary", use_container_width=True)
 
@@ -392,10 +516,15 @@ with tabs[0]:
             "num_bays": bays,
             "num_teams": teams,
             "num_forklifts": forks,
+            "num_workers": workers,
         }
-        new_costs = {"num_bays": cost_bay, "num_teams": cost_team, "num_forklifts": cost_fork}
-
-        with st.spinner("Menjalankan 30 kali simulasi untuk 24 jam operasional..."):
+        new_costs = {
+            "num_bays": cost_bay,
+            "num_teams": cost_team,
+            "num_forklifts": cost_fork,
+            "num_workers": cost_worker,
+        }
+        with st.spinner("Menjalankan 30 replikasi simulasi 24 jam..."):
             st.session_state["params"] = new_p
             st.session_state["costs"] = new_costs
             st.session_state["base"] = simulate(new_p)
@@ -403,15 +532,7 @@ with tabs[0]:
             st.session_state.pop("scenarios", None)
 
     if st.session_state.get("param_saved"):
-        st.success("✅ Parameter berhasil dibaca dan simulasi selesai dijalankan! Silakan buka tab **2. Hasil Simulasi**.")
-
-    with st.expander("📚 Landasan Jurnal Parameter (Ramadhanti et al., 2026)"):
-        st.markdown("""
-- **Jam Sibuk & Kedatangan Acak (RPN 567):** Penumpukan truk pada jam sibuk (contoh 07:00–10:00 WIB) merupakan pemicu utama antrean.
-- **Jumlah Loading Bay (RPN 336):** Keterbatasan jumlah *dock* memicu penumpukan saat truk datang bersamaan.
-- **Kapasitas Area Parkir Antrean (RPN 216):** Area parkir yang terbatas (contoh 5 truk) menyebabkan truk meluber keluar area gudang (*spillback*).
-- **Pengembangan DSS:** Parameter *biaya/demurrage*, jumlah *tim bongkar*, *forklift*, dan pendekatan *stokastik 30 replikasi* ditambahkan sebagai ekstensi model untuk menjawab saran penelitian lanjutan jurnal.
-""")
+        st.success("✅ Parameter berhasil dibaca dan simulasi selesai dijalankan. Buka tab **2. Hasil Simulasi**.")
 
 p = st.session_state["params"]
 costs = st.session_state["costs"]
@@ -419,150 +540,141 @@ base = st.session_state["base"]
 
 # ---------- TAB 2 ----------
 with tabs[1]:
-    st.subheader("Ringkasan Performa Gudang Saat Ini")
+    st.subheader("Telemetri Antrean & Bottleneck (24 Jam)")
     st.caption(
-        f"Rata-rata 30 replikasi (24 jam) • Jam sibuk pukul **{p['peak_start_hour']:02d}:00–{p['peak_end_hour']:02d}:00** "
-        f"(kenaikan **{(p['peak_factor'] - 1) * 100:.0f}%**) • Kapasitas parkir antrean: **{p['parking_cap']} truk**."
+        f"Rata-rata 30 replikasi • Jam sibuk **{p['peak_start_hour']:02d}:00–{p['peak_end_hour']:02d}:00** "
+        f"(+{(p['peak_factor']-1)*100:.0f}%) • Batas parkir **{p['parking_cap']} truk** • Karyawan **{p['num_workers']} orang**."
     )
 
     m = st.columns(5)
-    m[0].metric("Truk Selesai / Datang", f"{base['served']:.0f} / {base['arrived']:.0f}")
-    m[1].metric("Rata-rata Tunggu", f"{base['avg_wait']:.0f} menit")
-    m[2].metric("Tunggu Terlama", f"{base['max_wait']:.0f} menit")
+    m[0].metric("Selesai / Datang", f"{base['served']:.0f} / {base['arrived']:.0f}")
+    m[1].metric("Rata-rata Tunggu", f"{base['avg_wait']:.0f} mnt")
+    m[2].metric("Tunggu Terlama", f"{base['max_wait']:.0f} mnt")
     m[3].metric("Puncak Meluber", f"{base['max_overflow']:.1f} truk")
-    m[4].metric("Estimasi Demurrage", f"Rp {base['demurrage']:,.0f}")
+    m[4].metric("Demurrage / Hari", f"Rp {base['demurrage']:,.0f}")
 
     hours = np.arange(len(base["queue"])) / 2
     fig = px.area(
         x=hours, y=base["queue"],
         labels={"x": "Jam Operasional (0–24)", "y": "Rata-rata Truk Mengantre"},
-        title="Pergerakan Antrean Truk Sepanjang Hari"
+        title="Dinamika Antrean Truk & Ambang Batas Parkir"
     )
-    fig.update_traces(line_color="#2563EB", fillcolor="rgba(37, 99, 235, 0.14)", line_width=3)
+    fig.update_traces(line_color="#2563EB", fillcolor="rgba(37, 99, 235, 0.16)", line_width=3)
     fig.add_vrect(
         x0=p["peak_start_hour"], x1=p["peak_end_hour"],
-        fillcolor="#F59E0B", opacity=0.18, line_width=0,
-        annotation_text="Jam Sibuk", annotation_position="top left"
+        fillcolor="#F59E0B", opacity=0.18, line_width=0, annotation_text="Jam Sibuk"
     )
     fig.add_hline(
-        y=p["parking_cap"],
-        line_dash="dash", line_color="#EF4444", line_width=2,
-        annotation_text=f"Batas Parkir ({p['parking_cap']} truk)",
-        annotation_position="top right"
+        y=p["parking_cap"], line_dash="dash", line_color="#EF4444", line_width=2,
+        annotation_text=f"Batas Parkir ({p['parking_cap']} truk)", annotation_position="top right"
     )
-    fig.update_layout(
-        plot_bgcolor="white", paper_bgcolor="white",
-        margin=dict(t=50, b=30, l=20, r=20),
-        hovermode="x unified"
-    )
+    fig.update_layout(plot_bgcolor="white", paper_bgcolor="white", hovermode="x unified", height=400)
     st.plotly_chart(fig, use_container_width=True)
 
-    # Penjelasan grafik tepat di bawah grafik
     top = int(np.argmax(base["queue"]))
     load = {
         "Loading Bay": p["arrival_rate"] * (p["inspection_time"] + p["unloading_time"]) / 60 / p["num_bays"],
         "Tim Bongkar": p["arrival_rate"] * p["unloading_time"] / 60 / p["num_teams"],
         "Forklift": p["arrival_rate"] * p["unloading_time"] / 60 / p["num_forklifts"],
+        "Karyawan": (p["arrival_rate"] * p["unloading_time"] / 60) / max(1, p["num_workers"] / 4),
     }
     worst = max(load, key=load.get)
-    overflow_note = (
-        f"Antrean sempat meluber melewati batas parkir ({p['parking_cap']} truk) sekitar **{base['overflow_pct']:.0f}%** "
-        f"dari waktu pengamatan, dengan puncak luberan **{base['max_overflow']:.1f} truk** di luar area."
-        if base["max_overflow"] > 0
-        else f"Antrean tetap tertampung di dalam kapasitas parkir ({p['parking_cap']} truk) sepanjang hari."
+    overflow_txt = (
+        f"Meluber **{base['max_overflow']:.1f} truk** di luar area parkir ({base['overflow_pct']:.0f}% waktu)."
+        if base["max_overflow"] > 0 else "Masih tertampung di dalam area parkir."
     )
-    status = (
-        "Kapasitas sudah kewalahan (≥100%), sehingga antrean cenderung terus menumpuk."
-        if load[worst] >= 1
-        else "Kapasitas rata-rata masih cukup (<100%), namun lonjakan antrean tetap terjadi saat jam sibuk."
-    )
-
-    st.info(
-        f"**💡 Penjelasan & Temuan Utama Grafik:**\n"
-        f"- **Titik antrean tertinggi:** terjadi pada jam ke-**{hours[top]:g}** dengan rata-rata **{base['queue'][top]:.1f} truk** menunggu.\n"
-        f"- **Risiko parkir (*spillback*):** {overflow_note}\n"
-        f"- **Bottleneck utama:** **{worst}** (utilisasi sekitar **{load[worst]:.0%}**). {status}"
+    st.markdown(
+        f'<div class="chart-note"><b>Penjelasan Grafik:</b> Puncak antrean terjadi di jam ke-<b>{hours[top]:g}</b> '
+        f'(<b>{base["queue"][top]:.1f} truk</b>). {overflow_txt} Resource terpadat adalah <b>{worst}</b> '
+        f'(indeks beban <b>{load[worst]:.0%}</b>).</div>',
+        unsafe_allow_html=True
     )
 
-    u_cols = st.columns(3)
+    u_cols = st.columns(4)
     for col, (name, val) in zip(u_cols, load.items()):
         with col:
-            st.progress(min(float(val), 1.0), text=f"Utilisasi {name}: {val:.0%}")
+            st.progress(min(float(val), 1.0), text=f"{name}: {val:.0%}")
 
 # ---------- TAB 3 ----------
 with tabs[2]:
     st.subheader("Rekomendasi Skenario Perbaikan oleh AI")
-    st.caption("AI menyusun 3 kombinasi penambahan resource berdasarkan bottleneck dan risiko luberan parkir di simulasi.")
+    st.caption("Ditampilkan berurutan ke bawah agar mudah dibaca dan dibandingkan.")
 
     if st.button("✨ Buat 3 Skenario Rekomendasi", type="primary"):
         try:
-            with st.spinner("AI sedang menganalisis data gudang Anda..."):
+            with st.spinner("AI sedang menyusun skenario..."):
                 st.session_state["scenarios"] = ai_scenarios(p, base)
         except Exception as e:
             st.error(f"Skenario gagal dibuat: {e}")
 
-    scenarios = st.session_state.get("scenarios", [])
-    if scenarios:
-        cols = st.columns(len(scenarios))
-        for col, sc in zip(cols, scenarios):
-            with col:
-                st.markdown(f"""
-                <div class="card">
-                    <div class="card-title">🚀 {sc['name']}</div>
-                    <div class="card-sub" style="margin-bottom:10px;">{sc['rationale']}</div>
-                    <span style="background:#EFF6FF;color:#1D4ED8;padding:4px 10px;border-radius:6px;font-size:12px;font-weight:600;margin-right:6px;">Bay: {sc['num_bays']}</span>
-                    <span style="background:#ECFDF5;color:#047857;padding:4px 10px;border-radius:6px;font-size:12px;font-weight:600;margin-right:6px;">Tim: {sc['num_teams']}</span>
-                    <span style="background:#FFFBEB;color:#B45309;padding:4px 10px;border-radius:6px;font-size:12px;font-weight:600;">Forklift: {sc['num_forklifts']}</span>
-                </div>
-                """, unsafe_allow_html=True)
+    for idx, sc in enumerate(st.session_state.get("scenarios", []), start=1):
+        st.markdown(f"""
+        <div class="scenario-card">
+            <div class="scenario-title">Skenario {idx}: {sc['name']}</div>
+            <div class="scenario-desc">{sc['rationale']}</div>
+            <div class="badge-row">
+                <span class="badge b-bay">Loading Bay: {sc['num_bays']} unit</span>
+                <span class="badge b-team">Tim Bongkar: {sc['num_teams']} tim</span>
+                <span class="badge b-fork">Forklift: {sc['num_forklifts']} unit</span>
+                <span class="badge b-work">Karyawan: {sc.get('num_workers', p['num_workers'])} orang</span>
+            </div>
+        </div>
+        """, unsafe_allow_html=True)
 
 # ---------- TAB 4 ----------
 with tabs[3]:
-    st.subheader("Perbandingan Biaya & Keputusan Terbaik")
+    st.subheader("Perbandingan Biaya, Kapasitas & Keputusan")
     if "scenarios" not in st.session_state:
-        st.info("Belum ada skenario pembanding. Silakan buka tab **3. Skenario AI** dan buat skenario terlebih dahulu.")
+        st.info("Buat skenario terlebih dahulu di tab **3. Skenario AI**.")
     else:
         rows = []
         for sc in [{"name": "Kondisi saat ini", **p}] + st.session_state["scenarios"]:
-            q = {**p, **{k: sc[k] for k in costs}}
+            q = {**p, **{k: int(sc.get(k, p[k])) for k in RESOURCE_KEYS}}
             res = simulate(q)
-            invest = sum((q[k] - p[k]) * v for k, v in costs.items())
+            invest = sum((q[k] - p[k]) * costs[k] for k in RESOURCE_KEYS)
             rows.append({
                 "Skenario": sc["name"],
                 "Bay": q["num_bays"],
                 "Tim": q["num_teams"],
                 "Forklift": q["num_forklifts"],
-                "Tunggu (menit)": round(res["avg_wait"], 1),
+                "Karyawan": q["num_workers"],
+                "Tunggu (mnt)": round(res["avg_wait"], 1),
                 "Luber (truk)": round(res["max_overflow"], 1),
                 "Demurrage": round(res["demurrage"]),
                 "Biaya tambahan": invest,
                 "Total": round(res["demurrage"] + invest),
             })
         df = pd.DataFrame(rows)
-        best = df.loc[df["Total"].idxmin()]
-        st.success(
-            f"🏆 **Opsi Paling Hemat:** **{best['Skenario']}** — total **Rp {best['Total']:,.0f}/hari** "
-            f"(rata-rata tunggu **{best['Tunggu (menit)']} menit**, puncak luberan **{best['Luber (truk)']} truk**)."
-        )
 
-        chart = px.bar(
+        bar_fig = px.bar(
             df, x="Skenario", y=["Demurrage", "Biaya tambahan"],
-            labels={"value": "Rupiah per hari", "variable": "Komponen Biaya"},
-            title="Perbandingan Total Biaya Harian per Skenario",
+            labels={"value": "Rupiah / hari", "variable": "Komponen"},
+            title="Total Biaya Harian per Skenario",
             color_discrete_sequence=["#EF4444", "#2563EB"]
         )
-        chart.update_layout(plot_bgcolor="white", paper_bgcolor="white", barmode="stack")
-        st.plotly_chart(chart, use_container_width=True)
+        bar_fig.update_layout(plot_bgcolor="white", paper_bgcolor="white", barmode="stack", height=380)
+        st.plotly_chart(bar_fig, use_container_width=True)
+        st.markdown(
+            '<div class="chart-note"><b>Penjelasan Grafik Batang:</b> Membandingkan porsi denda keterlambatan '
+            '(merah) dan biaya tambahan fasilitas + karyawan (biru). Batang terendah menunjukkan pengeluaran harian paling kecil.</div>',
+            unsafe_allow_html=True
+        )
 
-        for col, row in zip(st.columns(len(df)), rows):
+        donut_cols = st.columns(len(df))
+        for col, row in zip(donut_cols, rows):
             donut = px.pie(
-                names=["Demurrage", "Biaya tambahan"], hole=0.58, title=row["Skenario"],
+                names=["Demurrage", "Biaya tambahan"], hole=0.6, title=row["Skenario"],
                 values=[row["Demurrage"], row["Biaya tambahan"]],
                 color_discrete_sequence=["#EF4444", "#2563EB"]
             )
             donut.update_traces(sort=False, textinfo="percent")
-            donut.update_layout(showlegend=False, height=250, margin=dict(t=40, b=10, l=10, r=10))
+            donut.update_layout(showlegend=False, height=250, margin=dict(t=42, b=10, l=10, r=10))
             col.plotly_chart(donut, use_container_width=True)
+        st.markdown(
+            '<div class="chart-note"><b>Penjelasan Grafik Donat:</b> Menunjukkan struktur risiko biaya tiap skenario—'
+            'apakah masih didominasi denda operasional atau sudah bergeser ke investasi kapasitas terukur.</div>',
+            unsafe_allow_html=True
+        )
 
         st.dataframe(df, use_container_width=True, hide_index=True)
         st.download_button(
@@ -570,3 +682,37 @@ with tabs[3]:
             df.to_csv(index=False, sep=";").encode("utf-8-sig"),
             "laporan_dockwise.csv", "text/csv"
         )
+
+        cand = df[df["Skenario"] != "Kondisi saat ini"].copy()
+        pool = cand if not cand.empty else df
+
+        hemat = pool.loc[pool["Total"].idxmin()]
+        max_wait = max(pool["Tunggu (mnt)"].max() - pool["Tunggu (mnt)"].min(), 1e-6)
+        max_cost = max(pool["Total"].max() - pool["Total"].min(), 1e-6)
+        pool = pool.assign(
+            _score=(pool["Tunggu (mnt)"] - pool["Tunggu (mnt)"].min()) / max_wait
+            + (pool["Total"] - pool["Total"].min()) / max_cost
+        )
+        optimal = pool.loc[pool["_score"].idxmin()]
+        agresif = pool.sort_values(["Tunggu (mnt)", "Luber (truk)", "Total"]).iloc[0]
+
+        st.markdown("### Ringkasan Klasifikasi Skenario")
+        r1, r2, r3 = st.columns(3)
+        cards = [
+            (r1, "💸 PALING HEMAT", "#ECFDF5", "#047857", hemat, "Total biaya harian paling rendah dibanding opsi lain."),
+            (r2, "⚖️ PALING OPTIMAL", "#EFF6FF", "#1D4ED8", optimal, "Keseimbangan terbaik antara penurunan antrean dan tambahan investasi."),
+            (r3, "🚀 KAPASITAS TERKUAT", "#FFFBEB", "#B45309", agresif, "Penurunan waktu tunggu & risiko luberan parkir paling agresif."),
+        ]
+        for col, tag, bg, fg, row, note in cards:
+            with col:
+                st.markdown(f"""
+                <div class="rank-card">
+                    <span class="rank-tag" style="background:{bg};color:{fg};">{tag}</span>
+                    <div class="rank-name">{row['Skenario']}</div>
+                    <div class="rank-meta">
+                        Total: <b>Rp {row['Total']:,.0f}/hari</b><br>
+                        Tunggu: <b>{row['Tunggu (mnt)']} mnt</b> • Luber: <b>{row['Luber (truk)']} truk</b><br>
+                        Karyawan: <b>{row['Karyawan']} orang</b> • {note}
+                    </div>
+                </div>
+                """, unsafe_allow_html=True)
