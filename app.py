@@ -1,7 +1,9 @@
+import hashlib
+import hmac
 import json
 import random
 import re
-
+import time
 import google.generativeai as genai
 import numpy as np
 import pandas as pd
@@ -253,6 +255,50 @@ html, body, [class*="css"] {
 """, unsafe_allow_html=True)
 
 RESOURCE_KEYS = ("num_bays", "num_teams", "num_forklifts", "num_workers")
+REMEMBER_TTL_SECONDS = 60 * 60 * 24 * 7  # 7 hari
+
+
+def secret(key, default=""):
+    try:
+        return st.secrets.get(key, default)
+    except Exception:
+        return default
+
+
+def _auth_signing_key() -> bytes:
+    raw = str(secret("AUTH_SECRET", "dockwise-local-dev-secret"))
+    return raw.encode("utf-8")
+
+
+def make_remember_token(username: str, exp_ts: int) -> str:
+    payload = f"{username}:{exp_ts}"
+    sig = hmac.new(_auth_signing_key(), payload.encode("utf-8"), hashlib.sha256).hexdigest()
+    return f"{username}.{exp_ts}.{sig}"
+
+
+def verify_remember_token(token: str) -> str | None:
+    if not token or token.count(".") != 2:
+        return None
+    username, exp_str, sig = token.split(".")
+    try:
+        exp_ts = int(exp_str)
+    except ValueError:
+        return None
+    if exp_ts < int(time.time()):
+        return None
+    expected_user = str(secret("APP_USER", "manager"))
+    if not hmac.compare_digest(username, expected_user):
+        return None
+    expected_token = make_remember_token(username, exp_ts)
+    if not hmac.compare_digest(token, expected_token):
+        return None
+    return username
+
+
+def logout():
+    st.session_state.clear()
+    st.query_params.clear()
+    st.rerun()
 
 
 def hero(subtitle, show_logout=False):
@@ -269,16 +315,17 @@ def hero(subtitle, show_logout=False):
         st.markdown(banner, unsafe_allow_html=True)
     with col_btn:
         if st.button("Keluar", use_container_width=True):
-            st.session_state.clear()
-            st.rerun()
+            logout()
 
 
-def secret(key, default=""):
-    try:
-        return st.secrets.get(key, default)
-    except Exception:
-        return default
-
+# Pulihkan sesi dari query param jika Remember Me aktif
+if not st.session_state.get("login"):
+    saved_token = st.query_params.get("rm", "")
+    restored_user = verify_remember_token(saved_token)
+    if restored_user:
+        st.session_state["login"] = True
+        st.session_state["auth_user"] = restored_user
+        st.session_state["remembered"] = True
 
 # ---------- LOGIN ----------
 if not st.session_state.get("login"):
@@ -293,9 +340,19 @@ if not st.session_state.get("login"):
         with st.form("login_form"):
             user = st.text_input("Username", placeholder="manager")
             password = st.text_input("Password", type="password", placeholder="••••••••")
+            remember_me = st.checkbox("Remember me (7 hari)", value=True)
             if st.form_submit_button("Masuk ke DockWise", type="primary", use_container_width=True):
-                if user == secret("APP_USER", "manager") and password == secret("APP_PASSWORD", "gudang"):
+                expected_user = str(secret("APP_USER", "manager"))
+                expected_pass = str(secret("APP_PASSWORD", "gudang"))
+                if user == expected_user and password == expected_pass:
                     st.session_state["login"] = True
+                    st.session_state["auth_user"] = user
+                    st.session_state["remembered"] = bool(remember_me)
+                    if remember_me:
+                        exp_ts = int(time.time()) + REMEMBER_TTL_SECONDS
+                        st.query_params["rm"] = make_remember_token(user, exp_ts)
+                    else:
+                        st.query_params.pop("rm", None)
                     st.rerun()
                 st.error("Username atau password salah.")
     st.stop()
@@ -313,7 +370,7 @@ def simulate(p, n_rep=30, seed=42):
     park_cap = int(p.get("parking_cap", 5))
     num_workers = max(1, int(p.get("num_workers", 16)))
 
-    # Rasio karyawan terhadap jumlah bay memengaruhi kecepatan bongkar efektif (rujukan: tenaga kerja membatasi kapasitas)
+    # Rasio karyawan terhadap jumlah bay memengaruhi kecepatan bongkar efektif
     baseline_workers_per_bay = max(1.0, num_workers / max(1, int(p["num_bays"])))
     worker_speed_factor = min(1.35, max(0.65, 0.75 + 0.08 * baseline_workers_per_bay))
 
