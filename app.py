@@ -700,4 +700,213 @@ with tabs[0]:
             </div>
             <div class="glossary-item">
                 <b>Cek dokumen &amp; inspeksi (menit)</b>
-                <span>Durasi
+                <span>Durasi verifikasi surat jalan dan pemeriksaan awal setelah truk masuk <i>bay</i> sebelum proses bongkar dimulai.</span>
+            </div>
+            <div class="glossary-item">
+                <b>Waktu bongkar muat (menit)</b>
+                <span>Durasi dasar pemindahan barang dari/ke truk. Di simulasi, durasi efektifnya ikut dipengaruhi rasio karyawan per <i>bay</i>.</span>
+            </div>
+            <div class="glossary-item">
+                <b>Jumlah loading bay</b>
+                <span>Jumlah pintu/titik sandar truk yang dapat dipakai bersamaan. Menjadi batas utama kapasitas fisik area bongkar.</span>
+            </div>
+            <div class="glossary-item">
+                <b>Jumlah tim bongkar</b>
+                <span>Jumlah regu kerja yang dialokasikan untuk proses bongkar muat di sistem antrean.</span>
+            </div>
+            <div class="glossary-item">
+                <b>Jumlah forklift</b>
+                <span>Jumlah unit alat angkut material yang tersedia untuk mendukung proses bongkar muat.</span>
+            </div>
+            <div class="glossary-item">
+                <b>Jumlah karyawan / tenaga kerja</b>
+                <span>Total SDM operasional di <i>pool</i> simulasi (bukan pembagian kaku per <i>bay</i> dan bukan pemisahan khusus petugas inspeksi).</span>
+            </div>
+            <div class="glossary-item">
+                <b>Biaya tambahan per unit / hari</b>
+                <span>Biaya sewa atau upah ekstra harian jika skenario AI menambah 1 bay, 1 tim, 1 forklift, atau 1 karyawan dari kondisi awal.</span>
+            </div>
+        </div>
+    </div>
+    """, unsafe_allow_html=True)
+
+p = st.session_state["params"]
+costs = st.session_state["costs"]
+base = st.session_state["base"]
+
+# ---------- TAB 2 ----------
+with tabs[1]:
+    st.subheader("Telemetri Antrean & Bottleneck (24 Jam)")
+    st.caption(
+        f"Rata-rata 30 replikasi • Jam sibuk **{p['peak_start_hour']:02d}:00–{p['peak_end_hour']:02d}:00** "
+        f"(+{(p['peak_factor']-1)*100:.0f}%) • Batas parkir **{p['parking_cap']} truk** • Karyawan **{p['num_workers']} orang**."
+    )
+
+    m = st.columns(5)
+    m[0].metric("Selesai / Datang", f"{base['served']:.0f} / {base['arrived']:.0f}")
+    m[1].metric("Rata-rata Tunggu", f"{base['avg_wait']:.0f} mnt")
+    m[2].metric("Tunggu Terlama", f"{base['max_wait']:.0f} mnt")
+    m[3].metric("Puncak Meluber", f"{base['max_overflow']:.1f} truk")
+    m[4].metric("Demurrage / Hari", f"Rp {base['demurrage']:,.0f}")
+
+    hours = np.arange(len(base["queue"])) / 2
+    fig = px.area(
+        x=hours, y=base["queue"],
+        labels={"x": "Jam Operasional (0–24)", "y": "Rata-rata Truk Mengantre"},
+        title="Dinamika Antrean Truk & Ambang Batas Parkir"
+    )
+    fig.update_traces(line_color="#2563EB", fillcolor="rgba(37, 99, 235, 0.18)", line_width=3)
+    fig.add_vrect(
+        x0=p["peak_start_hour"], x1=p["peak_end_hour"],
+        fillcolor="#F59E0B", opacity=0.18, line_width=0, annotation_text="Jam Sibuk"
+    )
+    fig.add_hline(
+        y=p["parking_cap"], line_dash="dash", line_color="#EF4444", line_width=2,
+        annotation_text=f"Batas Parkir ({p['parking_cap']} truk)", annotation_position="top right"
+    )
+    fig.update_layout(hovermode="x unified")
+    style_plotly(fig, height=400)
+    st.plotly_chart(fig, use_container_width=True)
+
+    top = int(np.argmax(base["queue"]))
+    load = {
+        "Loading Bay": p["arrival_rate"] * (p["inspection_time"] + p["unloading_time"]) / 60 / p["num_bays"],
+        "Tim Bongkar": p["arrival_rate"] * p["unloading_time"] / 60 / p["num_teams"],
+        "Forklift": p["arrival_rate"] * p["unloading_time"] / 60 / p["num_forklifts"],
+        "Karyawan": (p["arrival_rate"] * p["unloading_time"] / 60) / max(1, p["num_workers"] / 4),
+    }
+    worst = max(load, key=load.get)
+    overflow_txt = (
+        f"Meluber **{base['max_overflow']:.1f} truk** di luar area parkir ({base['overflow_pct']:.0f}% waktu)."
+        if base["max_overflow"] > 0 else "Masih tertampung di dalam area parkir."
+    )
+    st.markdown(
+        f'<div class="chart-note"><b>Penjelasan Grafik:</b> Puncak antrean terjadi di jam ke-<b>{hours[top]:g}</b> '
+        f'(<b>{base["queue"][top]:.1f} truk</b>). {overflow_txt} Resource terpadat adalah <b>{worst}</b> '
+        f'(indeks beban <b>{load[worst]:.0%}</b>).</div>',
+        unsafe_allow_html=True
+    )
+
+    u_cols = st.columns(4)
+    for col, (name, val) in zip(u_cols, load.items()):
+        with col:
+            st.progress(min(float(val), 1.0), text=f"{name}: {val:.0%}")
+
+# ---------- TAB 3 ----------
+with tabs[2]:
+    st.subheader("Rekomendasi Skenario Perbaikan oleh AI")
+    st.caption("Ditampilkan berurutan ke bawah agar mudah dibaca dan dibandingkan.")
+
+    if st.button("✨ Buat 3 Skenario Rekomendasi", type="primary"):
+        try:
+            with st.spinner("AI sedang menyusun skenario..."):
+                st.session_state["scenarios"] = ai_scenarios(p, base)
+        except Exception as e:
+            st.error(f"Skenario gagal dibuat: {e}")
+
+    for idx, sc in enumerate(st.session_state.get("scenarios", []), start=1):
+        st.markdown(f"""
+        <div class="scenario-card">
+            <div class="scenario-title">Skenario {idx}: {sc['name']}</div>
+            <div class="scenario-desc">{sc['rationale']}</div>
+            <div class="badge-row">
+                <span class="badge b-bay">Loading Bay: {sc['num_bays']} unit</span>
+                <span class="badge b-team">Tim Bongkar: {sc['num_teams']} tim</span>
+                <span class="badge b-fork">Forklift: {sc['num_forklifts']} unit</span>
+                <span class="badge b-work">Karyawan: {sc.get('num_workers', p['num_workers'])} orang</span>
+            </div>
+        </div>
+        """, unsafe_allow_html=True)
+
+# ---------- TAB 4 ----------
+with tabs[3]:
+    st.subheader("Perbandingan Biaya, Kapasitas & Keputusan")
+    if "scenarios" not in st.session_state:
+        st.info("Buat skenario terlebih dahulu di tab **3. Skenario AI**.")
+    else:
+        rows = []
+        for sc in [{"name": "Kondisi saat ini", **p}] + st.session_state["scenarios"]:
+            q = {**p, **{k: int(sc.get(k, p[k])) for k in RESOURCE_KEYS}}
+            res = simulate(q)
+            invest = sum((q[k] - p[k]) * costs[k] for k in RESOURCE_KEYS)
+            rows.append({
+                "Skenario": sc["name"],
+                "Bay": q["num_bays"],
+                "Tim": q["num_teams"],
+                "Forklift": q["num_forklifts"],
+                "Karyawan": q["num_workers"],
+                "Tunggu (mnt)": round(res["avg_wait"], 1),
+                "Luber (truk)": round(res["max_overflow"], 1),
+                "Demurrage": round(res["demurrage"]),
+                "Biaya tambahan": invest,
+                "Total": round(res["demurrage"] + invest),
+            })
+        df = pd.DataFrame(rows)
+
+        bar_fig = px.bar(
+            df, x="Skenario", y=["Demurrage", "Biaya tambahan"],
+            labels={"value": "Rupiah / hari", "variable": "Komponen"},
+            title="Total Biaya Harian per Skenario",
+            color_discrete_sequence=["#EF4444", "#2563EB"]
+        )
+        style_plotly(bar_fig, height=380, barmode="stack")
+        st.plotly_chart(bar_fig, use_container_width=True)
+        st.markdown(
+            '<div class="chart-note"><b>Penjelasan Grafik Batang:</b> Membandingkan porsi denda keterlambatan '
+            '(merah) dan biaya tambahan fasilitas + karyawan (biru). Batang terendah menunjukkan pengeluaran harian paling kecil.</div>',
+            unsafe_allow_html=True
+        )
+
+        donut_cols = st.columns(len(df))
+        for col, row in zip(donut_cols, rows):
+            donut = px.pie(
+                names=["Demurrage", "Biaya tambahan"], hole=0.6, title=row["Skenario"],
+                values=[row["Demurrage"], row["Biaya tambahan"]],
+                color_discrete_sequence=["#EF4444", "#2563EB"]
+            )
+            donut.update_traces(sort=False, textinfo="percent")
+            style_plotly(donut, height=250)
+            donut.update_layout(showlegend=False, margin=dict(t=42, b=10, l=10, r=10))
+            col.plotly_chart(donut, use_container_width=True)
+        st.markdown(
+            '<div class="chart-note"><b>Penjelasan Grafik Donat:</b> Menunjukkan struktur risiko biaya tiap skenario—'
+            'apakah masih didominasi denda operasional atau sudah bergeser ke investasi kapasitas terukur.</div>',
+            unsafe_allow_html=True
+        )
+
+        st.dataframe(df, use_container_width=True, hide_index=True)
+        st.download_button(
+            "⬇️ Unduh Laporan (CSV)",
+            df.to_csv(index=False, sep=";").encode("utf-8-sig"),
+            "laporan_dockwise.csv", "text/csv"
+        )
+
+        cand = df[df["Skenario"] != "Kondisi saat ini"].copy()
+        pool = cand if not cand.empty else df
+
+        hemat = pool.loc[pool["Total"].idxmin()]
+        max_wait = max(pool["Tunggu (mnt)"].max() - pool["Tunggu (mnt)"].min(), 1e-6)
+        max_cost = max(pool["Total"].max() - pool["Total"].min(), 1e-6)
+        pool = pool.assign(
+            _score=(pool["Tunggu (mnt)"] - pool["Tunggu (mnt)"].min()) / max_wait
+            + (pool["Total"] - pool["Total"].min()) / max_cost
+        )
+        optimal = pool.loc[pool["_score"].idxmin()]
+        agresif = pool.sort_values(["Tunggu (mnt)", "Luber (truk)", "Total"]).iloc[0]
+
+        st.markdown("### Ringkasan Klasifikasi Skenario")
+        r1, r2, r3 = st.columns(3)
+        cards = [
+            (r1, "💸 PALING HEMAT", "#ECFDF5", "#047857", hemat, "Total biaya harian paling rendah dibanding opsi lain."),
+            (r2, "⚖️ PALING OPTIMAL", "#EFF6FF", "#1D4ED8", optimal, "Keseimbangan terbaik antara penurunan antrean dan tambahan investasi."),
+            (r3, "🚀 KAPASITAS TERKUAT", "#FFFBEB", "#B45309", agresif, "Penurunan waktu tunggu & risiko luberan parkir paling agresif."),
+        ]
+        for col, tag, bg, fg, row, note in cards:
+            with col:
+                st.markdown(f"""
+                <div class="rank-card">
+                    <span class="rank-tag" style="background:{bg};color:{fg};">{tag}</span>
+                    <div class="rank-name">{row['Skenario']}</div>
+                    <div class="rank-meta">
+                        Total: <b>Rp {row['Total']:,.0f}/hari</b><br>
+                        Tunggu: <b>{row['Tunggu (mnt)']} mnt</b> •
