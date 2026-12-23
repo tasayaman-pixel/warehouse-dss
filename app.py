@@ -56,31 +56,14 @@ def verify_remember_token(token: str) -> str | None:
 
 
 def logout():
-    theme_keep = st.session_state.get("theme_mode", "Auto")
     st.session_state.clear()
-    st.session_state["theme_mode"] = theme_keep
     st.query_params.clear()
     st.rerun()
 
 
-def resolve_theme() -> str:
-    mode = st.session_state.get("theme_mode", "Auto")
-    if mode in ("Terang", "Gelap"):
-        return mode
-    try:
-        ctx_theme = getattr(st.context, "theme", None)
-        base = getattr(ctx_theme, "type", None) if ctx_theme is not None else None
-        if base == "dark":
-            return "Gelap"
-        if base == "light":
-            return "Terang"
-    except Exception:
-        pass
-    return "Auto"
-
-
-def build_css(resolved_theme: str) -> str:
-    base_css = """
+# ---------- EXECUTIVE TELEMETRY UI (LIGHT & DARK MENGIKUTI SISTEM) ----------
+st.markdown("""
+<style>
 @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 
 html, body, [class*="css"] {
@@ -270,106 +253,80 @@ html, body, [class*="css"] {
     font-size: 14px;
     padding: 10px 18px;
 }
-"""
 
-    light_rules = """
-    .stApp {
-        background:
-            radial-gradient(circle at 10% 0%, rgba(14, 165, 233, 0.12), transparent 36%),
-            radial-gradient(circle at 92% 8%, rgba(245, 158, 11, 0.11), transparent 34%),
-            linear-gradient(180deg, #F4F7FB 0%, #EEF4FA 100%) !important;
-        color: #0F172A !important;
-    }
-    h1, h2, h3, h4, .stMarkdown, .stCaption, label, [data-testid="stWidgetLabel"] p {
-        color: #0F172A !important;
-    }
-    .panel, .glossary-card, .scenario-card, .rank-card, [data-testid="stMetric"] {
-        background: #FFFFFF !important;
-        border: 1px solid #DCE5F0 !important;
-        color: #0F172A !important;
-        box-shadow: 0 10px 24px -16px rgba(15, 23, 42, 0.18);
-    }
-    .panel-title, .scenario-title, .rank-name, .glossary-head, .glossary-item b, [data-testid="stMetricValue"] {
-        color: #0F172A !important;
-    }
-    .panel-sub, .scenario-desc, .rank-meta, .glossary-sub, .glossary-item span, [data-testid="stMetricLabel"] {
-        color: #475569 !important;
-    }
-    .glossary-item, .chart-note {
-        background: #F8FAFC !important;
-        border-color: #E2E8F0 !important;
-        color: #334155 !important;
-    }
-    .stTabs [data-baseweb="tab-list"] { background: #FFFFFF !important; border: 1px solid #DCE5F0 !important; }
-    .stTabs [data-baseweb="tab"] { color: #475569 !important; }
-    .stTabs [aria-selected="true"] { background: #EFF6FF !important; color: #1D4ED8 !important; }
-    """
+/* Light mode default */
+.stApp {
+    background:
+        radial-gradient(circle at 10% 0%, rgba(14, 165, 233, 0.12), transparent 36%),
+        radial-gradient(circle at 92% 8%, rgba(245, 158, 11, 0.11), transparent 34%),
+        linear-gradient(180deg, #F4F7FB 0%, #EEF4FA 100%);
+    color: #0F172A;
+}
+.panel, .glossary-card, .scenario-card, .rank-card, [data-testid="stMetric"] {
+    background: #FFFFFF;
+    border: 1px solid #DCE5F0;
+    color: #0F172A;
+    box-shadow: 0 10px 24px -16px rgba(15, 23, 42, 0.18);
+}
+.panel-title, .scenario-title, .rank-name, .glossary-head, .glossary-item b, [data-testid="stMetricValue"] {
+    color: #0F172A;
+}
+.panel-sub, .scenario-desc, .rank-meta, .glossary-sub, .glossary-item span, [data-testid="stMetricLabel"] {
+    color: #475569;
+}
+.glossary-item, .chart-note {
+    background: #F8FAFC;
+    border-color: #E2E8F0;
+    color: #334155;
+}
+.stTabs [data-baseweb="tab-list"] { background: #FFFFFF; border: 1px solid #DCE5F0; }
+.stTabs [data-baseweb="tab"] { color: #475569; }
+.stTabs [aria-selected="true"] { background: #EFF6FF; color: #1D4ED8; }
 
-    dark_rules = """
+/* Dark mode mengikuti preferensi sistem/browser */
+@media (prefers-color-scheme: dark) {
     .stApp {
         background:
             radial-gradient(circle at 10% 0%, rgba(14, 165, 233, 0.18), transparent 36%),
             radial-gradient(circle at 92% 8%, rgba(245, 158, 11, 0.12), transparent 34%),
-            linear-gradient(180deg, #070D19 0%, #0F172A 100%) !important;
-        color: #F1F5F9 !important;
-    }
-    h1, h2, h3, h4, .stMarkdown, .stCaption, label, [data-testid="stWidgetLabel"] p {
-        color: #F1F5F9 !important;
+            linear-gradient(180deg, #070D19 0%, #0F172A 100%);
+        color: #F1F5F9;
     }
     .panel, .glossary-card, .scenario-card, .rank-card, [data-testid="stMetric"] {
-        background: #1E293B !important;
-        border: 1px solid #334155 !important;
-        color: #F8FAFC !important;
+        background: #1E293B;
+        border: 1px solid #334155;
+        color: #F8FAFC;
         box-shadow: 0 12px 28px -16px rgba(0, 0, 0, 0.65);
     }
     .panel-title, .scenario-title, .rank-name, .glossary-head, .glossary-item b, [data-testid="stMetricValue"] {
-        color: #F8FAFC !important;
+        color: #F8FAFC;
     }
     .panel-sub, .scenario-desc, .rank-meta, .glossary-sub, .glossary-item span, [data-testid="stMetricLabel"] {
-        color: #CBD5E1 !important;
+        color: #CBD5E1;
     }
     .glossary-item, .chart-note {
-        background: #0F172A !important;
-        border-color: #334155 !important;
-        color: #E2E8F0 !important;
+        background: #0F172A;
+        border-color: #334155;
+        color: #E2E8F0;
     }
-    .stTabs [data-baseweb="tab-list"] { background: #1E293B !important; border: 1px solid #334155 !important; }
-    .stTabs [data-baseweb="tab"] { color: #CBD5E1 !important; }
-    .stTabs [aria-selected="true"] { background: #1D4ED8 !important; color: #FFFFFF !important; }
-    """
-
-    if resolved_theme == "Gelap":
-        theme_css = dark_rules
-    elif resolved_theme == "Terang":
-        theme_css = light_rules
-    else:
-        theme_css = light_rules + f"\n@media (prefers-color-scheme: dark) {{{dark_rules}}}"
-
-    return f"<style>{base_css}\n{theme_css}</style>"
-
-
-st.session_state.setdefault("theme_mode", "Auto")
-active_theme = resolve_theme()
-st.markdown(build_css(active_theme), unsafe_allow_html=True)
+    .stTabs [data-baseweb="tab-list"] { background: #1E293B; border: 1px solid #334155; }
+    .stTabs [data-baseweb="tab"] { color: #CBD5E1; }
+    .stTabs [aria-selected="true"] { background: #1D4ED8; color: #FFFFFF; }
+}
+</style>
+""", unsafe_allow_html=True)
 
 
 def style_plotly(fig, height=380, barmode=None):
-    is_dark = active_theme == "Gelap"
-    bg = "#1E293B" if is_dark else "#FFFFFF"
-    font_color = "#F8FAFC" if is_dark else "#0F172A"
-    grid_color = "rgba(148,163,184,0.18)" if is_dark else "rgba(15,23,42,0.08)"
     kwargs = dict(
-        template="plotly_dark" if is_dark else "plotly_white",
-        plot_bgcolor=bg,
-        paper_bgcolor=bg,
-        font=dict(color=font_color, family="Plus Jakarta Sans, sans-serif"),
+        template="plotly_white",
+        plot_bgcolor="rgba(0,0,0,0)",
+        paper_bgcolor="rgba(0,0,0,0)",
         height=height,
     )
     if barmode:
         kwargs["barmode"] = barmode
     fig.update_layout(**kwargs)
-    fig.update_xaxes(gridcolor=grid_color)
-    fig.update_yaxes(gridcolor=grid_color)
     return fig
 
 
@@ -382,16 +339,9 @@ def hero(subtitle, show_logout=False):
     if not show_logout:
         st.markdown(banner, unsafe_allow_html=True)
         return
-    col_h, col_t, col_btn = st.columns([6.0, 1.3, 1.0], vertical_alignment="center")
+    col_h, col_btn = st.columns([6.8, 1.1], vertical_alignment="center")
     with col_h:
         st.markdown(banner, unsafe_allow_html=True)
-    with col_t:
-        st.selectbox(
-            "Tema",
-            ["Auto", "Terang", "Gelap"],
-            key="theme_mode",
-            label_visibility="collapsed",
-        )
     with col_btn:
         if st.button("Keluar", use_container_width=True):
             logout()
