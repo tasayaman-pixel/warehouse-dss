@@ -550,8 +550,20 @@ Satuan waktu dalam menit, arrival_rate dalam truk/jam, jam sibuk pukul {p['peak_
 Pertimbangkan juga bahwa menambah bay/forklift tanpa menambah karyawan (num_workers) sering kurang optimal.
 Beri 3 skenario penambahan resource yang berbeda (hemat biaya, seimbang/optimal, dan kapasitas maksimal). Jawab JSON murni:
 {{"scenarios":[{{"name":"...","num_bays":1,"num_teams":1,"num_forklifts":1,"num_workers":16,"rationale":"..."}}]}}"""
-    text = genai.GenerativeModel("models/gemini-3.5-flash").generate_content(prompt).text
-    data = json.loads(re.search(r"\{.*\}", text, re.DOTALL).group(0))["scenarios"]
+    last_err = None
+    text = None
+    for model_name in ("gemini-2.5-flash", "gemini-2.0-flash", "models/gemini-3.5-flash"):
+        try:
+            text = genai.GenerativeModel(model_name).generate_content(prompt).text
+            break
+        except Exception as err:
+            last_err = err
+    if text is None:
+        raise RuntimeError(f"Gagal memanggil model Gemini: {last_err}")
+    match = re.search(r"\{.*\}", text, re.DOTALL)
+    if not match:
+        raise ValueError("Respons AI tidak memuat JSON yang valid.")
+    data = json.loads(match.group(0))["scenarios"]
     for sc in data:
         for k in RESOURCE_KEYS:
             sc[k] = max(int(p[k]), int(sc.get(k, p[k])))
@@ -909,4 +921,8 @@ with tabs[3]:
                     <div class="rank-name">{row['Skenario']}</div>
                     <div class="rank-meta">
                         Total: <b>Rp {row['Total']:,.0f}/hari</b><br>
-                        Tunggu: <b>{row['Tunggu (mnt)']} mnt</b> •
+                        Tunggu: <b>{row['Tunggu (mnt)']} mnt</b> • Luber: <b>{row['Luber (truk)']} truk</b><br>
+                        Karyawan: <b>{row['Karyawan']} orang</b> • {note}
+                    </div>
+                </div>
+                """, unsafe_allow_html=True)
