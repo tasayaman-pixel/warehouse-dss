@@ -14,20 +14,77 @@ import streamlit as st
 
 st.set_page_config(page_title="DockWise — 3PL Dock Intelligence", page_icon="🚚", layout="wide")
 
-# ---------- EXECUTIVE TELEMETRY UI + ANIMATION ----------
-st.markdown("""
-<style>
+RESOURCE_KEYS = ("num_bays", "num_teams", "num_forklifts", "num_workers")
+REMEMBER_TTL_SECONDS = 60 * 60 * 24 * 7  # 7 hari
+
+
+def secret(key, default=""):
+    try:
+        return st.secrets.get(key, default)
+    except Exception:
+        return default
+
+
+def _auth_signing_key() -> bytes:
+    raw = str(secret("AUTH_SECRET", "dockwise-local-dev-secret"))
+    return raw.encode("utf-8")
+
+
+def make_remember_token(username: str, exp_ts: int) -> str:
+    payload = f"{username}:{exp_ts}"
+    sig = hmac.new(_auth_signing_key(), payload.encode("utf-8"), hashlib.sha256).hexdigest()
+    return f"{username}.{exp_ts}.{sig}"
+
+
+def verify_remember_token(token: str) -> str | None:
+    if not token or token.count(".") != 2:
+        return None
+    username, exp_str, sig = token.split(".")
+    try:
+        exp_ts = int(exp_str)
+    except ValueError:
+        return None
+    if exp_ts < int(time.time()):
+        return None
+    expected_user = str(secret("APP_USER", "manager"))
+    if not hmac.compare_digest(username, expected_user):
+        return None
+    expected_token = make_remember_token(username, exp_ts)
+    if not hmac.compare_digest(token, expected_token):
+        return None
+    return username
+
+
+def logout():
+    theme_keep = st.session_state.get("theme_mode", "Auto")
+    st.session_state.clear()
+    st.session_state["theme_mode"] = theme_keep
+    st.query_params.clear()
+    st.rerun()
+
+
+def resolve_theme() -> str:
+    mode = st.session_state.get("theme_mode", "Auto")
+    if mode in ("Terang", "Gelap"):
+        return mode
+    try:
+        ctx_theme = getattr(st.context, "theme", None)
+        base = getattr(ctx_theme, "type", None) if ctx_theme is not None else None
+        if base == "dark":
+            return "Gelap"
+        if base == "light":
+            return "Terang"
+    except Exception:
+        pass
+    return "Auto"
+
+
+def build_css(resolved_theme: str) -> str:
+    base_css = """
 @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 
 html, body, [class*="css"] {
     font-family: 'Plus Jakarta Sans', sans-serif;
-}
-
-.stApp {
-    background:
-        radial-gradient(circle at 10% 0%, rgba(14, 165, 233, 0.12), transparent 36%),
-        radial-gradient(circle at 92% 8%, rgba(245, 158, 11, 0.11), transparent 34%),
-        linear-gradient(180deg, #F4F7FB 0%, #EEF4FA 100%);
 }
 
 [data-testid="stSidebar"], [data-testid="collapsedControl"] {
@@ -86,6 +143,7 @@ html, body, [class*="css"] {
     font-size: 12px;
     font-weight: 600;
     letter-spacing: 0.3px;
+    color: #FFFFFF;
 }
 .live-dot {
     width: 8px;
@@ -95,7 +153,7 @@ html, body, [class*="css"] {
     animation: pulseDot 1.8s infinite;
 }
 .hero h1 {
-    color: #FFFFFF;
+    color: #FFFFFF !important;
     margin: 0;
     font-size: 32px;
     font-weight: 800;
@@ -103,129 +161,59 @@ html, body, [class*="css"] {
 }
 .hero p {
     margin: 6px 0 0;
-    color: #DBEAFE;
+    color: #DBEAFE !important;
     font-size: 15px;
 }
 
+.panel, .glossary-card, .scenario-card, .rank-card, .chart-note, [data-testid="stMetric"] {
+    animation: fadeSlideUp 0.42s ease-out;
+}
 .panel {
-    background: rgba(255, 255, 255, 0.92);
-    backdrop-filter: blur(8px);
-    border: 1px solid #DCE5F0;
     border-radius: 18px;
     padding: 20px 24px;
-    box-shadow: 0 10px 26px -14px rgba(15, 23, 42, 0.16);
     margin-bottom: 16px;
-    animation: fadeSlideUp 0.4s ease-out;
 }
-.panel-title {
-    font-size: 17px;
-    font-weight: 800;
-    color: #0F172A;
-    margin-bottom: 4px;
-}
-.panel-sub {
-    font-size: 13.5px;
-    color: #64748B;
-    margin-bottom: 12px;
-}
+.panel-title { font-size: 17px; font-weight: 800; margin-bottom: 4px; }
+.panel-sub { font-size: 13.5px; margin-bottom: 12px; }
 
 .glossary-card {
-    background: rgba(255, 255, 255, 0.94);
-    border: 1px solid #DCE5F0;
     border-radius: 18px;
     padding: 22px 26px;
     margin-top: 18px;
-    box-shadow: 0 10px 24px -16px rgba(15, 23, 42, 0.18);
-    animation: fadeSlideUp 0.45s ease-out;
 }
-.glossary-head {
-    font-size: 18px;
-    font-weight: 800;
-    color: #0F172A;
-    margin-bottom: 4px;
-}
-.glossary-sub {
-    font-size: 13.5px;
-    color: #64748B;
-    margin-bottom: 16px;
-}
+.glossary-head { font-size: 18px; font-weight: 800; margin-bottom: 4px; }
+.glossary-sub { font-size: 13.5px; margin-bottom: 16px; }
 .glossary-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
     gap: 14px;
 }
 .glossary-item {
-    background: #F8FAFC;
-    border: 1px solid #E2E8F0;
     border-left: 4px solid #2563EB;
     border-radius: 12px;
     padding: 13px 15px;
 }
-.glossary-item b {
-    display: block;
-    font-size: 14px;
-    color: #0F172A;
-    margin-bottom: 4px;
-}
-.glossary-item span {
-    font-size: 13.2px;
-    color: #475569;
-    line-height: 1.55;
-    display: block;
-}
+.glossary-item b { display: block; font-size: 14px; margin-bottom: 4px; }
+.glossary-item span { font-size: 13.2px; line-height: 1.55; display: block; }
 
 .scenario-card {
-    background: #FFFFFF;
-    border: 1px solid #CBD5E1;
     border-left: 6px solid #2563EB;
     border-radius: 18px;
     padding: 24px 28px;
     margin-bottom: 18px;
-    box-shadow: 0 12px 28px -16px rgba(15, 23, 42, 0.2);
     transition: transform 0.22s ease, box-shadow 0.22s ease;
-    animation: fadeSlideUp 0.45s ease-out;
 }
-.scenario-card:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 18px 34px -16px rgba(37, 99, 235, 0.28);
-}
-.scenario-title {
-    font-size: 21px;
-    font-weight: 800;
-    color: #0F172A;
-    margin-bottom: 8px;
-}
-.scenario-desc {
-    font-size: 15.5px;
-    line-height: 1.65;
-    color: #334155;
-    margin-bottom: 16px;
-}
-.badge-row {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-}
-.badge {
-    padding: 7px 14px;
-    border-radius: 10px;
-    font-size: 13.5px;
-    font-weight: 700;
-}
+.scenario-card:hover { transform: translateY(-3px); }
+.scenario-title { font-size: 21px; font-weight: 800; margin-bottom: 8px; }
+.scenario-desc { font-size: 15.5px; line-height: 1.65; margin-bottom: 16px; }
+.badge-row { display: flex; flex-wrap: wrap; gap: 10px; }
+.badge { padding: 7px 14px; border-radius: 10px; font-size: 13.5px; font-weight: 700; }
 .b-bay { background: #EFF6FF; color: #1D4ED8; border: 1px solid #BFDBFE; }
 .b-team { background: #ECFDF5; color: #047857; border: 1px solid #A7F3D0; }
 .b-fork { background: #FFFBEB; color: #B45309; border: 1px solid #FDE68A; }
 .b-work { background: #F5F3FF; color: #6D28D9; border: 1px solid #DDD6FE; }
 
-.rank-card {
-    background: #FFFFFF;
-    border: 1px solid #E2E8F0;
-    border-radius: 16px;
-    padding: 20px 22px;
-    height: 100%;
-    box-shadow: 0 8px 20px -14px rgba(15, 23, 42, 0.2);
-    animation: fadeSlideUp 0.45s ease-out;
-}
+.rank-card { border-radius: 16px; padding: 20px 22px; height: 100%; }
 .rank-tag {
     display: inline-block;
     font-size: 12px;
@@ -234,33 +222,28 @@ html, body, [class*="css"] {
     border-radius: 999px;
     margin-bottom: 10px;
 }
-.rank-name { font-size: 18px; font-weight: 800; color: #0F172A; margin-bottom: 6px; }
-.rank-meta { font-size: 14px; color: #475569; line-height: 1.55; }
+.rank-name { font-size: 18px; font-weight: 800; margin-bottom: 6px; }
+.rank-meta { font-size: 14px; line-height: 1.55; }
 
 .chart-note {
-    background: #F8FAFC;
     border-left: 4px solid #0284C7;
     border-radius: 0 12px 12px 0;
     padding: 13px 16px;
     margin-top: -6px;
     margin-bottom: 18px;
     font-size: 14px;
-    color: #334155;
     line-height: 1.55;
 }
 
 [data-testid="stMetric"] {
-    background: #FFFFFF;
-    border: 1px solid #DCE5F0;
     border-top: 4px solid #2563EB;
     border-radius: 16px;
     padding: 16px 18px;
-    box-shadow: 0 8px 22px -16px rgba(15, 23, 42, 0.22);
     transition: transform 0.2s ease;
 }
 [data-testid="stMetric"]:hover { transform: translateY(-2px); }
-[data-testid="stMetricLabel"] { color: #64748B !important; font-weight: 700 !important; font-size: 12.5px !important; }
-[data-testid="stMetricValue"] { color: #0F172A !important; font-weight: 800 !important; font-size: 24px !important; }
+[data-testid="stMetricLabel"] { font-weight: 700 !important; font-size: 12.5px !important; }
+[data-testid="stMetricValue"] { font-weight: 800 !important; font-size: 24px !important; }
 
 .stButton > button, .stDownloadButton > button, [data-testid="stFormSubmitButton"] > button {
     border-radius: 12px !important;
@@ -274,77 +257,120 @@ html, body, [class*="css"] {
     border: none;
     box-shadow: 0 8px 20px -8px rgba(37, 99, 235, 0.55);
 }
-.stButton > button[kind="primary"]:hover, [data-testid="stFormSubmitButton"] > button[kind="primary"]:hover {
-    transform: translateY(-1px);
-}
 
 .stTabs [data-baseweb="tab-list"] {
     gap: 8px;
-    background: rgba(255,255,255,0.88);
     padding: 7px;
     border-radius: 14px;
-    border: 1px solid #DCE5F0;
     margin-bottom: 16px;
 }
 .stTabs [data-baseweb="tab"] {
     border-radius: 10px;
     font-weight: 700;
     font-size: 14px;
-    color: #475569;
     padding: 10px 18px;
 }
-.stTabs [aria-selected="true"] {
-    background: linear-gradient(135deg, #EFF6FF 0%, #E0F2FE 100%) !important;
-    color: #1D4ED8 !important;
-}
-</style>
-""", unsafe_allow_html=True)
+"""
 
-RESOURCE_KEYS = ("num_bays", "num_teams", "num_forklifts", "num_workers")
-REMEMBER_TTL_SECONDS = 60 * 60 * 24 * 7  # 7 hari
+    light_rules = """
+    .stApp {
+        background:
+            radial-gradient(circle at 10% 0%, rgba(14, 165, 233, 0.12), transparent 36%),
+            radial-gradient(circle at 92% 8%, rgba(245, 158, 11, 0.11), transparent 34%),
+            linear-gradient(180deg, #F4F7FB 0%, #EEF4FA 100%) !important;
+        color: #0F172A !important;
+    }
+    h1, h2, h3, h4, .stMarkdown, .stCaption, label, [data-testid="stWidgetLabel"] p {
+        color: #0F172A !important;
+    }
+    .panel, .glossary-card, .scenario-card, .rank-card, [data-testid="stMetric"] {
+        background: #FFFFFF !important;
+        border: 1px solid #DCE5F0 !important;
+        color: #0F172A !important;
+        box-shadow: 0 10px 24px -16px rgba(15, 23, 42, 0.18);
+    }
+    .panel-title, .scenario-title, .rank-name, .glossary-head, .glossary-item b, [data-testid="stMetricValue"] {
+        color: #0F172A !important;
+    }
+    .panel-sub, .scenario-desc, .rank-meta, .glossary-sub, .glossary-item span, [data-testid="stMetricLabel"] {
+        color: #475569 !important;
+    }
+    .glossary-item, .chart-note {
+        background: #F8FAFC !important;
+        border-color: #E2E8F0 !important;
+        color: #334155 !important;
+    }
+    .stTabs [data-baseweb="tab-list"] { background: #FFFFFF !important; border: 1px solid #DCE5F0 !important; }
+    .stTabs [data-baseweb="tab"] { color: #475569 !important; }
+    .stTabs [aria-selected="true"] { background: #EFF6FF !important; color: #1D4ED8 !important; }
+    """
+
+    dark_rules = """
+    .stApp {
+        background:
+            radial-gradient(circle at 10% 0%, rgba(14, 165, 233, 0.18), transparent 36%),
+            radial-gradient(circle at 92% 8%, rgba(245, 158, 11, 0.12), transparent 34%),
+            linear-gradient(180deg, #070D19 0%, #0F172A 100%) !important;
+        color: #F1F5F9 !important;
+    }
+    h1, h2, h3, h4, .stMarkdown, .stCaption, label, [data-testid="stWidgetLabel"] p {
+        color: #F1F5F9 !important;
+    }
+    .panel, .glossary-card, .scenario-card, .rank-card, [data-testid="stMetric"] {
+        background: #1E293B !important;
+        border: 1px solid #334155 !important;
+        color: #F8FAFC !important;
+        box-shadow: 0 12px 28px -16px rgba(0, 0, 0, 0.65);
+    }
+    .panel-title, .scenario-title, .rank-name, .glossary-head, .glossary-item b, [data-testid="stMetricValue"] {
+        color: #F8FAFC !important;
+    }
+    .panel-sub, .scenario-desc, .rank-meta, .glossary-sub, .glossary-item span, [data-testid="stMetricLabel"] {
+        color: #CBD5E1 !important;
+    }
+    .glossary-item, .chart-note {
+        background: #0F172A !important;
+        border-color: #334155 !important;
+        color: #E2E8F0 !important;
+    }
+    .stTabs [data-baseweb="tab-list"] { background: #1E293B !important; border: 1px solid #334155 !important; }
+    .stTabs [data-baseweb="tab"] { color: #CBD5E1 !important; }
+    .stTabs [aria-selected="true"] { background: #1D4ED8 !important; color: #FFFFFF !important; }
+    """
+
+    if resolved_theme == "Gelap":
+        theme_css = dark_rules
+    elif resolved_theme == "Terang":
+        theme_css = light_rules
+    else:
+        theme_css = light_rules + f"\n@media (prefers-color-scheme: dark) {{{dark_rules}}}"
+
+    return f"<style>{base_css}\n{theme_css}</style>"
 
 
-def secret(key, default=""):
-    try:
-        return st.secrets.get(key, default)
-    except Exception:
-        return default
+st.session_state.setdefault("theme_mode", "Auto")
+active_theme = resolve_theme()
+st.markdown(build_css(active_theme), unsafe_allow_html=True)
 
 
-def _auth_signing_key() -> bytes:
-    raw = str(secret("AUTH_SECRET", "dockwise-local-dev-secret"))
-    return raw.encode("utf-8")
-
-
-def make_remember_token(username: str, exp_ts: int) -> str:
-    payload = f"{username}:{exp_ts}"
-    sig = hmac.new(_auth_signing_key(), payload.encode("utf-8"), hashlib.sha256).hexdigest()
-    return f"{username}.{exp_ts}.{sig}"
-
-
-def verify_remember_token(token: str) -> str | None:
-    if not token or token.count(".") != 2:
-        return None
-    username, exp_str, sig = token.split(".")
-    try:
-        exp_ts = int(exp_str)
-    except ValueError:
-        return None
-    if exp_ts < int(time.time()):
-        return None
-    expected_user = str(secret("APP_USER", "manager"))
-    if not hmac.compare_digest(username, expected_user):
-        return None
-    expected_token = make_remember_token(username, exp_ts)
-    if not hmac.compare_digest(token, expected_token):
-        return None
-    return username
-
-
-def logout():
-    st.session_state.clear()
-    st.query_params.clear()
-    st.rerun()
+def style_plotly(fig, height=380, barmode=None):
+    is_dark = active_theme == "Gelap"
+    bg = "#1E293B" if is_dark else "#FFFFFF"
+    font_color = "#F8FAFC" if is_dark else "#0F172A"
+    grid_color = "rgba(148,163,184,0.18)" if is_dark else "rgba(15,23,42,0.08)"
+    kwargs = dict(
+        template="plotly_dark" if is_dark else "plotly_white",
+        plot_bgcolor=bg,
+        paper_bgcolor=bg,
+        font=dict(color=font_color, family="Plus Jakarta Sans, sans-serif"),
+        height=height,
+    )
+    if barmode:
+        kwargs["barmode"] = barmode
+    fig.update_layout(**kwargs)
+    fig.update_xaxes(gridcolor=grid_color)
+    fig.update_yaxes(gridcolor=grid_color)
+    return fig
 
 
 def hero(subtitle, show_logout=False):
@@ -356,9 +382,16 @@ def hero(subtitle, show_logout=False):
     if not show_logout:
         st.markdown(banner, unsafe_allow_html=True)
         return
-    col_h, col_btn = st.columns([6.8, 1.1], vertical_alignment="center")
+    col_h, col_t, col_btn = st.columns([6.0, 1.3, 1.0], vertical_alignment="center")
     with col_h:
         st.markdown(banner, unsafe_allow_html=True)
+    with col_t:
+        st.selectbox(
+            "Tema",
+            ["Auto", "Terang", "Gelap"],
+            key="theme_mode",
+            label_visibility="collapsed",
+        )
     with col_btn:
         if st.button("Keluar", use_container_width=True):
             logout()
@@ -416,7 +449,6 @@ def simulate(p, n_rep=30, seed=42):
     park_cap = int(p.get("parking_cap", 5))
     num_workers = max(1, int(p.get("num_workers", 16)))
 
-    # Rasio karyawan terhadap jumlah bay memengaruhi kecepatan bongkar efektif
     baseline_workers_per_bay = max(1.0, num_workers / max(1, int(p["num_bays"])))
     worker_speed_factor = min(1.35, max(0.65, 0.75 + 0.08 * baseline_workers_per_bay))
 
@@ -637,7 +669,6 @@ with tabs[0]:
     if st.session_state.get("param_saved"):
         st.success("✅ Parameter berhasil dibaca dan simulasi selesai dijalankan. Buka tab **2. Hasil Simulasi**.")
 
-    # Penjelasan masing-masing parameter di bagian bawah Tab 1
     st.markdown("""
     <div class="glossary-card">
         <div class="glossary-head">📖 Penjelasan Singkat Tiap Parameter</div>
@@ -669,215 +700,4 @@ with tabs[0]:
             </div>
             <div class="glossary-item">
                 <b>Cek dokumen &amp; inspeksi (menit)</b>
-                <span>Durasi verifikasi surat jalan dan pemeriksaan awal setelah truk masuk <i>bay</i> sebelum proses bongkar dimulai.</span>
-            </div>
-            <div class="glossary-item">
-                <b>Waktu bongkar muat (menit)</b>
-                <span>Durasi dasar pemindahan barang dari/ke truk. Di simulasi, durasi efektifnya ikut dipengaruhi rasio karyawan per <i>bay</i>.</span>
-            </div>
-            <div class="glossary-item">
-                <b>Jumlah loading bay</b>
-                <span>Jumlah pintu/titik sandar truk yang dapat dipakai bersamaan. Menjadi batas utama kapasitas fisik area bongkar.</span>
-            </div>
-            <div class="glossary-item">
-                <b>Jumlah tim bongkar</b>
-                <span>Jumlah regu kerja yang dialokasikan untuk proses bongkar muat di sistem antrean.</span>
-            </div>
-            <div class="glossary-item">
-                <b>Jumlah forklift</b>
-                <span>Jumlah unit alat angkut material yang tersedia untuk mendukung proses bongkar muat.</span>
-            </div>
-            <div class="glossary-item">
-                <b>Jumlah karyawan / tenaga kerja</b>
-                <span>Total SDM operasional di <i>pool</i> simulasi (bukan pembagian kaku per <i>bay</i> dan bukan pemisahan khusus petugas inspeksi).</span>
-            </div>
-            <div class="glossary-item">
-                <b>Biaya tambahan per unit / hari</b>
-                <span>Biaya sewa atau upah ekstra harian jika skenario AI menambah 1 bay, 1 tim, 1 forklift, atau 1 karyawan dari kondisi awal.</span>
-            </div>
-        </div>
-    </div>
-    """, unsafe_allow_html=True)
-
-p = st.session_state["params"]
-costs = st.session_state["costs"]
-base = st.session_state["base"]
-
-# ---------- TAB 2 ----------
-with tabs[1]:
-    st.subheader("Telemetri Antrean & Bottleneck (24 Jam)")
-    st.caption(
-        f"Rata-rata 30 replikasi • Jam sibuk **{p['peak_start_hour']:02d}:00–{p['peak_end_hour']:02d}:00** "
-        f"(+{(p['peak_factor']-1)*100:.0f}%) • Batas parkir **{p['parking_cap']} truk** • Karyawan **{p['num_workers']} orang**."
-    )
-
-    m = st.columns(5)
-    m[0].metric("Selesai / Datang", f"{base['served']:.0f} / {base['arrived']:.0f}")
-    m[1].metric("Rata-rata Tunggu", f"{base['avg_wait']:.0f} mnt")
-    m[2].metric("Tunggu Terlama", f"{base['max_wait']:.0f} mnt")
-    m[3].metric("Puncak Meluber", f"{base['max_overflow']:.1f} truk")
-    m[4].metric("Demurrage / Hari", f"Rp {base['demurrage']:,.0f}")
-
-    hours = np.arange(len(base["queue"])) / 2
-    fig = px.area(
-        x=hours, y=base["queue"],
-        labels={"x": "Jam Operasional (0–24)", "y": "Rata-rata Truk Mengantre"},
-        title="Dinamika Antrean Truk & Ambang Batas Parkir"
-    )
-    fig.update_traces(line_color="#2563EB", fillcolor="rgba(37, 99, 235, 0.16)", line_width=3)
-    fig.add_vrect(
-        x0=p["peak_start_hour"], x1=p["peak_end_hour"],
-        fillcolor="#F59E0B", opacity=0.18, line_width=0, annotation_text="Jam Sibuk"
-    )
-    fig.add_hline(
-        y=p["parking_cap"], line_dash="dash", line_color="#EF4444", line_width=2,
-        annotation_text=f"Batas Parkir ({p['parking_cap']} truk)", annotation_position="top right"
-    )
-    fig.update_layout(plot_bgcolor="white", paper_bgcolor="white", hovermode="x unified", height=400)
-    st.plotly_chart(fig, use_container_width=True)
-
-    top = int(np.argmax(base["queue"]))
-    load = {
-        "Loading Bay": p["arrival_rate"] * (p["inspection_time"] + p["unloading_time"]) / 60 / p["num_bays"],
-        "Tim Bongkar": p["arrival_rate"] * p["unloading_time"] / 60 / p["num_teams"],
-        "Forklift": p["arrival_rate"] * p["unloading_time"] / 60 / p["num_forklifts"],
-        "Karyawan": (p["arrival_rate"] * p["unloading_time"] / 60) / max(1, p["num_workers"] / 4),
-    }
-    worst = max(load, key=load.get)
-    overflow_txt = (
-        f"Meluber **{base['max_overflow']:.1f} truk** di luar area parkir ({base['overflow_pct']:.0f}% waktu)."
-        if base["max_overflow"] > 0 else "Masih tertampung di dalam area parkir."
-    )
-    st.markdown(
-        f'<div class="chart-note"><b>Penjelasan Grafik:</b> Puncak antrean terjadi di jam ke-<b>{hours[top]:g}</b> '
-        f'(<b>{base["queue"][top]:.1f} truk</b>). {overflow_txt} Resource terpadat adalah <b>{worst}</b> '
-        f'(indeks beban <b>{load[worst]:.0%}</b>).</div>',
-        unsafe_allow_html=True
-    )
-
-    u_cols = st.columns(4)
-    for col, (name, val) in zip(u_cols, load.items()):
-        with col:
-            st.progress(min(float(val), 1.0), text=f"{name}: {val:.0%}")
-
-# ---------- TAB 3 ----------
-with tabs[2]:
-    st.subheader("Rekomendasi Skenario Perbaikan oleh AI")
-    st.caption("Ditampilkan berurutan ke bawah agar mudah dibaca dan dibandingkan.")
-
-    if st.button("✨ Buat 3 Skenario Rekomendasi", type="primary"):
-        try:
-            with st.spinner("AI sedang menyusun skenario..."):
-                st.session_state["scenarios"] = ai_scenarios(p, base)
-        except Exception as e:
-            st.error(f"Skenario gagal dibuat: {e}")
-
-    for idx, sc in enumerate(st.session_state.get("scenarios", []), start=1):
-        st.markdown(f"""
-        <div class="scenario-card">
-            <div class="scenario-title">Skenario {idx}: {sc['name']}</div>
-            <div class="scenario-desc">{sc['rationale']}</div>
-            <div class="badge-row">
-                <span class="badge b-bay">Loading Bay: {sc['num_bays']} unit</span>
-                <span class="badge b-team">Tim Bongkar: {sc['num_teams']} tim</span>
-                <span class="badge b-fork">Forklift: {sc['num_forklifts']} unit</span>
-                <span class="badge b-work">Karyawan: {sc.get('num_workers', p['num_workers'])} orang</span>
-            </div>
-        </div>
-        """, unsafe_allow_html=True)
-
-# ---------- TAB 4 ----------
-with tabs[3]:
-    st.subheader("Perbandingan Biaya, Kapasitas & Keputusan")
-    if "scenarios" not in st.session_state:
-        st.info("Buat skenario terlebih dahulu di tab **3. Skenario AI**.")
-    else:
-        rows = []
-        for sc in [{"name": "Kondisi saat ini", **p}] + st.session_state["scenarios"]:
-            q = {**p, **{k: int(sc.get(k, p[k])) for k in RESOURCE_KEYS}}
-            res = simulate(q)
-            invest = sum((q[k] - p[k]) * costs[k] for k in RESOURCE_KEYS)
-            rows.append({
-                "Skenario": sc["name"],
-                "Bay": q["num_bays"],
-                "Tim": q["num_teams"],
-                "Forklift": q["num_forklifts"],
-                "Karyawan": q["num_workers"],
-                "Tunggu (mnt)": round(res["avg_wait"], 1),
-                "Luber (truk)": round(res["max_overflow"], 1),
-                "Demurrage": round(res["demurrage"]),
-                "Biaya tambahan": invest,
-                "Total": round(res["demurrage"] + invest),
-            })
-        df = pd.DataFrame(rows)
-
-        bar_fig = px.bar(
-            df, x="Skenario", y=["Demurrage", "Biaya tambahan"],
-            labels={"value": "Rupiah / hari", "variable": "Komponen"},
-            title="Total Biaya Harian per Skenario",
-            color_discrete_sequence=["#EF4444", "#2563EB"]
-        )
-        bar_fig.update_layout(plot_bgcolor="white", paper_bgcolor="white", barmode="stack", height=380)
-        st.plotly_chart(bar_fig, use_container_width=True)
-        st.markdown(
-            '<div class="chart-note"><b>Penjelasan Grafik Batang:</b> Membandingkan porsi denda keterlambatan '
-            '(merah) dan biaya tambahan fasilitas + karyawan (biru). Batang terendah menunjukkan pengeluaran harian paling kecil.</div>',
-            unsafe_allow_html=True
-        )
-
-        donut_cols = st.columns(len(df))
-        for col, row in zip(donut_cols, rows):
-            donut = px.pie(
-                names=["Demurrage", "Biaya tambahan"], hole=0.6, title=row["Skenario"],
-                values=[row["Demurrage"], row["Biaya tambahan"]],
-                color_discrete_sequence=["#EF4444", "#2563EB"]
-            )
-            donut.update_traces(sort=False, textinfo="percent")
-            donut.update_layout(showlegend=False, height=250, margin=dict(t=42, b=10, l=10, r=10))
-            col.plotly_chart(donut, use_container_width=True)
-        st.markdown(
-            '<div class="chart-note"><b>Penjelasan Grafik Donat:</b> Menunjukkan struktur risiko biaya tiap skenario—'
-            'apakah masih didominasi denda operasional atau sudah bergeser ke investasi kapasitas terukur.</div>',
-            unsafe_allow_html=True
-        )
-
-        st.dataframe(df, use_container_width=True, hide_index=True)
-        st.download_button(
-            "⬇️ Unduh Laporan (CSV)",
-            df.to_csv(index=False, sep=";").encode("utf-8-sig"),
-            "laporan_dockwise.csv", "text/csv"
-        )
-
-        cand = df[df["Skenario"] != "Kondisi saat ini"].copy()
-        pool = cand if not cand.empty else df
-
-        hemat = pool.loc[pool["Total"].idxmin()]
-        max_wait = max(pool["Tunggu (mnt)"].max() - pool["Tunggu (mnt)"].min(), 1e-6)
-        max_cost = max(pool["Total"].max() - pool["Total"].min(), 1e-6)
-        pool = pool.assign(
-            _score=(pool["Tunggu (mnt)"] - pool["Tunggu (mnt)"].min()) / max_wait
-            + (pool["Total"] - pool["Total"].min()) / max_cost
-        )
-        optimal = pool.loc[pool["_score"].idxmin()]
-        agresif = pool.sort_values(["Tunggu (mnt)", "Luber (truk)", "Total"]).iloc[0]
-
-        st.markdown("### Ringkasan Klasifikasi Skenario")
-        r1, r2, r3 = st.columns(3)
-        cards = [
-            (r1, "💸 PALING HEMAT", "#ECFDF5", "#047857", hemat, "Total biaya harian paling rendah dibanding opsi lain."),
-            (r2, "⚖️ PALING OPTIMAL", "#EFF6FF", "#1D4ED8", optimal, "Keseimbangan terbaik antara penurunan antrean dan tambahan investasi."),
-            (r3, "🚀 KAPASITAS TERKUAT", "#FFFBEB", "#B45309", agresif, "Penurunan waktu tunggu & risiko luberan parkir paling agresif."),
-        ]
-        for col, tag, bg, fg, row, note in cards:
-            with col:
-                st.markdown(f"""
-                <div class="rank-card">
-                    <span class="rank-tag" style="background:{bg};color:{fg};">{tag}</span>
-                    <div class="rank-name">{row['Skenario']}</div>
-                    <div class="rank-meta">
-                        Total: <b>Rp {row['Total']:,.0f}/hari</b><br>
-                        Tunggu: <b>{row['Tunggu (mnt)']} mnt</b> • Luber: <b>{row['Luber (truk)']} truk</b><br>
-                        Karyawan: <b>{row['Karyawan']} orang</b> • {note}
-                    </div>
-                </div>
-                """, unsafe_allow_html=True)
+                <span>Durasi
