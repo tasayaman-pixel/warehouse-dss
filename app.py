@@ -4,6 +4,7 @@ import json
 import random
 import re
 import time
+
 import google.generativeai as genai
 import numpy as np
 import pandas as pd
@@ -126,6 +127,51 @@ html, body, [class*="css"] {
     font-size: 13.5px;
     color: #64748B;
     margin-bottom: 12px;
+}
+
+.glossary-card {
+    background: rgba(255, 255, 255, 0.94);
+    border: 1px solid #DCE5F0;
+    border-radius: 18px;
+    padding: 22px 26px;
+    margin-top: 18px;
+    box-shadow: 0 10px 24px -16px rgba(15, 23, 42, 0.18);
+    animation: fadeSlideUp 0.45s ease-out;
+}
+.glossary-head {
+    font-size: 18px;
+    font-weight: 800;
+    color: #0F172A;
+    margin-bottom: 4px;
+}
+.glossary-sub {
+    font-size: 13.5px;
+    color: #64748B;
+    margin-bottom: 16px;
+}
+.glossary-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 14px;
+}
+.glossary-item {
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-left: 4px solid #2563EB;
+    border-radius: 12px;
+    padding: 13px 15px;
+}
+.glossary-item b {
+    display: block;
+    font-size: 14px;
+    color: #0F172A;
+    margin-bottom: 4px;
+}
+.glossary-item span {
+    font-size: 13.2px;
+    color: #475569;
+    line-height: 1.55;
+    display: block;
 }
 
 .scenario-card {
@@ -590,6 +636,68 @@ with tabs[0]:
 
     if st.session_state.get("param_saved"):
         st.success("✅ Parameter berhasil dibaca dan simulasi selesai dijalankan. Buka tab **2. Hasil Simulasi**.")
+
+    # Penjelasan masing-masing parameter di bagian bawah Tab 1
+    st.markdown("""
+    <div class="glossary-card">
+        <div class="glossary-head">📖 Penjelasan Singkat Tiap Parameter</div>
+        <div class="glossary-sub">Panduan arti parameter input serta bagaimana perannya di dalam simulasi DockWise.</div>
+        <div class="glossary-grid">
+            <div class="glossary-item">
+                <b>Rata-rata kedatangan (truk/jam)</b>
+                <span>Laju kedatangan truk di kondisi normal. Dipakai membangkitkan waktu antar-kedatangan truk selama 24 jam.</span>
+            </div>
+            <div class="glossary-item">
+                <b>Rentang jam sibuk (WIB)</b>
+                <span>Jendela waktu ketika arus truk cenderung menumpuk (misal 07:00–10:00). Area ini juga ditandai di grafik Tab 2.</span>
+            </div>
+            <div class="glossary-item">
+                <b>Kenaikan truk saat jam sibuk (%)</b>
+                <span>Persentase lonjakan kedatangan saat jam sibuk dibanding hari biasa (0% = datar, 100% = 2x lipat, 400% = 5x lipat).</span>
+            </div>
+            <div class="glossary-item">
+                <b>Kapasitas area parkir antrean (truk)</b>
+                <span>Batas maksimal truk menunggu di dalam area gudang. Jika terlampaui, selisihnya dicatat sebagai luberan (<i>spillback</i>).</span>
+            </div>
+            <div class="glossary-item">
+                <b>Waktu bebas denda / grace period (menit)</b>
+                <span>Masa keringanan/toleransi truk berada di area sebelum denda dihitung. Kelebihan durasi di atas batas ini memicu <i>demurrage</i>.</span>
+            </div>
+            <div class="glossary-item">
+                <b>Tarif demurrage (Rp/jam/truk)</b>
+                <span>Estimasi denda keterlambatan per jam untuk setiap truk yang melewati waktu bebas denda.</span>
+            </div>
+            <div class="glossary-item">
+                <b>Cek dokumen &amp; inspeksi (menit)</b>
+                <span>Durasi verifikasi surat jalan dan pemeriksaan awal setelah truk masuk <i>bay</i> sebelum proses bongkar dimulai.</span>
+            </div>
+            <div class="glossary-item">
+                <b>Waktu bongkar muat (menit)</b>
+                <span>Durasi dasar pemindahan barang dari/ke truk. Di simulasi, durasi efektifnya ikut dipengaruhi rasio karyawan per <i>bay</i>.</span>
+            </div>
+            <div class="glossary-item">
+                <b>Jumlah loading bay</b>
+                <span>Jumlah pintu/titik sandar truk yang dapat dipakai bersamaan. Menjadi batas utama kapasitas fisik area bongkar.</span>
+            </div>
+            <div class="glossary-item">
+                <b>Jumlah tim bongkar</b>
+                <span>Jumlah regu kerja yang dialokasikan untuk proses bongkar muat di sistem antrean.</span>
+            </div>
+            <div class="glossary-item">
+                <b>Jumlah forklift</b>
+                <span>Jumlah unit alat angkut material yang tersedia untuk mendukung proses bongkar muat.</span>
+            </div>
+            <div class="glossary-item">
+                <b>Jumlah karyawan / tenaga kerja</b>
+                <span>Total SDM operasional di <i>pool</i> simulasi (bukan pembagian kaku per <i>bay</i> dan bukan pemisahan khusus petugas inspeksi).</span>
+            </div>
+            <div class="glossary-item">
+                <b>Biaya tambahan per unit / hari</b>
+                <span>Biaya sewa atau upah ekstra harian jika skenario AI menambah 1 bay, 1 tim, 1 forklift, atau 1 karyawan dari kondisi awal.</span>
+            </div>
+        </div>
+    </div>
+    """, unsafe_allow_html=True)
 
 p = st.session_state["params"]
 costs = st.session_state["costs"]
