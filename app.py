@@ -1,5 +1,6 @@
 import hashlib
 import hmac
+import html as html_lib
 import json
 import random
 import re
@@ -543,7 +544,7 @@ def build_donut_explanation(rows_data: list[dict]) -> str:
 
 def render_scenario_table(df_table: pd.DataFrame) -> None:
     min_total = df_table["Total"].min()
-    rows_html = []
+    rows_parts = []
 
     for _, r in df_table.iterrows():
         is_best = r["Total"] == min_total
@@ -557,47 +558,35 @@ def render_scenario_table(df_table: pd.DataFrame) -> None:
             status_badge = '<span class="tbl-pill pill-ok">Aman</span>'
 
         best_tag = ' <span class="tbl-tag-best">Termurah</span>' if is_best else ""
+        nama_aman = html_lib.escape(str(r["Skenario"]))
 
-        rows_html.append(f"""
-        <tr{row_cls}>
-            <td class="col-name"><b>{r['Skenario']}</b>{best_tag}</td>
-            <td class="num">{int(r['Bay'])}</td>
-            <td class="num">{int(r['Tim'])}</td>
-            <td class="num">{int(r['Forklift'])}</td>
-            <td class="num">{int(r['Karyawan'])}</td>
-            <td class="num">{r['Tunggu (mnt)']:.1f}</td>
-            <td class="num">{r['Luber (truk)']:.1f}</td>
-            <td class="num">{fmt_rp(r['Demurrage'])}</td>
-            <td class="num">{fmt_rp(r['Biaya tambahan'])}</td>
-            <td class="num"><b>{fmt_rp(r['Total'])}</b></td>
-            <td class="center">{status_badge}</td>
-        </tr>
-        """)
+        rows_parts.append(
+            f"<tr{row_cls}>"
+            f'<td class="col-name"><b>{nama_aman}</b>{best_tag}</td>'
+            f'<td class="num">{int(r["Bay"])}</td>'
+            f'<td class="num">{int(r["Tim"])}</td>'
+            f'<td class="num">{int(r["Forklift"])}</td>'
+            f'<td class="num">{int(r["Karyawan"])}</td>'
+            f'<td class="num">{r["Tunggu (mnt)"]:.1f}</td>'
+            f'<td class="num">{r["Luber (truk)"]:.1f}</td>'
+            f'<td class="num">{fmt_rp(r["Demurrage"])}</td>'
+            f'<td class="num">{fmt_rp(r["Biaya tambahan"])}</td>'
+            f'<td class="num"><b>{fmt_rp(r["Total"])}</b></td>'
+            f'<td class="center">{status_badge}</td>'
+            "</tr>"
+        )
 
-    st.markdown(f"""
-    <div class="dock-tbl-wrap">
-        <table class="dock-tbl">
-            <thead>
-                <tr>
-                    <th>Skenario</th>
-                    <th class="num">Bay</th>
-                    <th class="num">Tim</th>
-                    <th class="num">Forklift</th>
-                    <th class="num">Karyawan</th>
-                    <th class="num">Tunggu (mnt)</th>
-                    <th class="num">Luber</th>
-                    <th class="num">Demurrage</th>
-                    <th class="num">Biaya Tambahan</th>
-                    <th class="num">Total / Hari</th>
-                    <th class="center">Status</th>
-                </tr>
-            </thead>
-            <tbody>
-                {''.join(rows_html)}
-            </tbody>
-        </table>
-    </div>
-    """, unsafe_allow_html=True)
+    tbody_html = "".join(rows_parts)
+    table_html = (
+        '<div class="dock-tbl-wrap"><table class="dock-tbl"><thead><tr>'
+        '<th>Skenario</th><th class="num">Bay</th><th class="num">Tim</th>'
+        '<th class="num">Forklift</th><th class="num">Karyawan</th>'
+        '<th class="num">Tunggu (mnt)</th><th class="num">Luber</th>'
+        '<th class="num">Demurrage</th><th class="num">Biaya Tambahan</th>'
+        '<th class="num">Total / Hari</th><th class="center">Status</th>'
+        f"</tr></thead><tbody>{tbody_html}</tbody></table></div>"
+    )
+    st.markdown(table_html, unsafe_allow_html=True)
 
 
 # Pulihkan sesi dari query param jika Remember Me aktif
@@ -1022,8 +1011,8 @@ with tabs[2]:
     for idx, sc in enumerate(st.session_state.get("scenarios", []), start=1):
         st.markdown(f"""
         <div class="scenario-card">
-            <div class="scenario-title">Skenario {idx}: {sc['name']}</div>
-            <div class="scenario-desc">{sc['rationale']}</div>
+            <div class="scenario-title">Skenario {idx}: {html_lib.escape(str(sc['name']))}</div>
+            <div class="scenario-desc">{html_lib.escape(str(sc['rationale']))}</div>
             <div class="badge-row">
                 <span class="badge b-bay">Loading Bay: {sc['num_bays']} unit</span>
                 <span class="badge b-team">Tim Bongkar: {sc['num_teams']} tim</span>
@@ -1118,7 +1107,7 @@ with tabs[3]:
                 st.markdown(f"""
                 <div class="rank-card">
                     <span class="rank-tag" style="background:{bg};color:{fg};">{tag}</span>
-                    <div class="rank-name">{row['Skenario']}</div>
+                    <div class="rank-name">{html_lib.escape(str(row['Skenario']))}</div>
                     <div class="rank-meta">
                         Total: <b>{fmt_rp(row['Total'])}/hari</b><br>
                         Tunggu: <b>{row['Tunggu (mnt)']} mnt</b> • Luber: <b>{row['Luber (truk)']} truk</b><br>
