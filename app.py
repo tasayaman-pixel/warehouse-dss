@@ -62,6 +62,10 @@ def logout():
     st.rerun()
 
 
+def fmt_rp(val: float) -> str:
+    return "Rp " + f"{int(round(val)):,}".replace(",", ".")
+
+
 # ---------- EXECUTIVE TELEMETRY UI (DETEKSI TEMA STREAMLIT OTOMATIS) ----------
 st.markdown("""
 <style>
@@ -149,7 +153,7 @@ html, body, [class*="css"] {
     font-size: 15px;
 }
 
-.panel, .glossary-card, .scenario-card, .rank-card, .chart-note, [data-testid="stMetric"] {
+.panel, .glossary-card, .scenario-card, .rank-card, .chart-note, [data-testid="stMetric"], .dock-tbl-wrap {
     animation: fadeSlideUp 0.42s ease-out;
 }
 .panel {
@@ -218,6 +222,66 @@ html, body, [class*="css"] {
     font-size: 14px;
     line-height: 1.6;
 }
+
+.dock-tbl-wrap {
+    border-radius: 16px;
+    overflow-x: auto;
+    border: 1px solid #DCE5F0;
+    background: #FFFFFF;
+    box-shadow: 0 10px 24px -16px rgba(15, 23, 42, 0.18);
+    margin: 10px 0 14px;
+}
+.dock-tbl {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+    font-variant-numeric: tabular-nums;
+}
+.dock-tbl thead th {
+    background: #F1F5F9;
+    color: #334155;
+    font-weight: 800;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    padding: 12px 14px;
+    border-bottom: 1px solid #CBD5E1;
+    white-space: nowrap;
+    text-align: left;
+}
+.dock-tbl thead th.num { text-align: right; }
+.dock-tbl thead th.center { text-align: center; }
+.dock-tbl tbody td {
+    padding: 12px 14px;
+    border-bottom: 1px solid #E2E8F0;
+    color: #0F172A;
+    white-space: nowrap;
+}
+.dock-tbl tbody tr:last-child td { border-bottom: none; }
+.dock-tbl tbody tr:hover { background: #F8FAFC; }
+.dock-tbl tbody tr.best-row { background: rgba(16, 185, 129, 0.08); }
+.dock-tbl td.num { text-align: right; }
+.dock-tbl td.center { text-align: center; }
+.tbl-tag-best {
+    margin-left: 6px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 800;
+    background: #ECFDF5;
+    color: #047857;
+    border: 1px solid #A7F3D0;
+}
+.tbl-pill {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 800;
+}
+.pill-bad { background: #FEF2F2; color: #B91C1C; border: 1px solid #FECACA; }
+.pill-warn { background: #FFFBEB; color: #B45309; border: 1px solid #FDE68A; }
+.pill-ok { background: #ECFDF5; color: #047857; border: 1px solid #A7F3D0; }
 
 [data-testid="stMetric"] {
     border-top: 4px solid #2563EB;
@@ -338,6 +402,22 @@ html, body, [class*="css"] {
     border-color: #334155 !important;
     color: #E2E8F0 !important;
 }
+.stApp[data-dockwise-theme="dark"] .dock-tbl-wrap {
+    background: #1E293B !important;
+    border-color: #334155 !important;
+    box-shadow: 0 12px 28px -16px rgba(0, 0, 0, 0.65);
+}
+.stApp[data-dockwise-theme="dark"] .dock-tbl thead th {
+    background: #0F172A !important;
+    color: #CBD5E1 !important;
+    border-bottom-color: #334155 !important;
+}
+.stApp[data-dockwise-theme="dark"] .dock-tbl tbody td {
+    color: #F8FAFC !important;
+    border-bottom-color: #334155 !important;
+}
+.stApp[data-dockwise-theme="dark"] .dock-tbl tbody tr:hover { background: rgba(148, 163, 184, 0.08); }
+.stApp[data-dockwise-theme="dark"] .dock-tbl tbody tr.best-row { background: rgba(16, 185, 129, 0.14); }
 .stApp[data-dockwise-theme="dark"] .stTabs [data-baseweb="tab-list"] {
     background: #1E293B !important;
     border: 1px solid #334155 !important;
@@ -423,19 +503,19 @@ def build_bar_explanation(rows_data: list[dict]) -> str:
     saving_pct = (saving / baseline["Total"] * 100) if baseline["Total"] > 0 else 0.0
 
     lines = [
-        f"<b>Kondisi saat ini:</b> Total Rp {baseline['Total']:,.0f}/hari "
-        f"(Demurrage Rp {baseline['Demurrage']:,.0f}, tunggu {baseline['Tunggu (mnt)']} mnt, luber {baseline['Luber (truk)']} truk)."
+        f"<b>Kondisi saat ini:</b> Total {fmt_rp(baseline['Total'])}/hari "
+        f"(Demurrage {fmt_rp(baseline['Demurrage'])}, tunggu {baseline['Tunggu (mnt)']} mnt, luber {baseline['Luber (truk)']} truk)."
     ]
     for r in rows_data[1:]:
         lines.append(
-            f"<b>{r['Skenario']}:</b> Total Rp {r['Total']:,.0f}/hari "
-            f"(Demurrage Rp {r['Demurrage']:,.0f} + Tambahan Rp {r['Biaya tambahan']:,.0f} • "
+            f"<b>{r['Skenario']}:</b> Total {fmt_rp(r['Total'])}/hari "
+            f"(Demurrage {fmt_rp(r['Demurrage'])} + Tambahan {fmt_rp(r['Biaya tambahan'])} • "
             f"tunggu {r['Tunggu (mnt)']} mnt • luber {r['Luber (truk)']} truk)."
         )
     if len(rows_data) > 1 and saving > 0:
         lines.append(
             f"<b>Ringkasan:</b> Opsi paling hemat biaya harian adalah <b>{best['Skenario']}</b>, "
-            f"menghemat sekitar <b>Rp {saving:,.0f}/hari ({saving_pct:.1f}%)</b> dibanding kondisi saat ini."
+            f"menghemat sekitar <b>{fmt_rp(saving)}/hari ({saving_pct:.1f}%)</b> dibanding kondisi saat ini."
         )
     return "<br>• ".join(["<b>Penjelasan Grafik Batang (per Skenario):</b>"] + lines)
 
@@ -459,6 +539,65 @@ def build_donut_explanation(rows_data: list[dict]) -> str:
             f"<b>{r['Skenario']}:</b> {dem_pct:.1f}% demurrage vs {inv_pct:.1f}% biaya tambahan ({status})."
         )
     return "<b>Penjelasan Grafik Donat (Struktur Risiko per Skenario):</b><br>• " + "<br>• ".join(parts)
+
+
+def render_scenario_table(df_table: pd.DataFrame) -> None:
+    min_total = df_table["Total"].min()
+    rows_html = []
+
+    for _, r in df_table.iterrows():
+        is_best = r["Total"] == min_total
+        row_cls = ' class="best-row"' if is_best else ""
+
+        if r["Tunggu (mnt)"] > 60 or r["Luber (truk)"] > 10:
+            status_badge = '<span class="tbl-pill pill-bad">Kritis</span>'
+        elif r["Tunggu (mnt)"] > 20 or r["Luber (truk)"] > 2:
+            status_badge = '<span class="tbl-pill pill-warn">Waspada</span>'
+        else:
+            status_badge = '<span class="tbl-pill pill-ok">Aman</span>'
+
+        best_tag = ' <span class="tbl-tag-best">Termurah</span>' if is_best else ""
+
+        rows_html.append(f"""
+        <tr{row_cls}>
+            <td class="col-name"><b>{r['Skenario']}</b>{best_tag}</td>
+            <td class="num">{int(r['Bay'])}</td>
+            <td class="num">{int(r['Tim'])}</td>
+            <td class="num">{int(r['Forklift'])}</td>
+            <td class="num">{int(r['Karyawan'])}</td>
+            <td class="num">{r['Tunggu (mnt)']:.1f}</td>
+            <td class="num">{r['Luber (truk)']:.1f}</td>
+            <td class="num">{fmt_rp(r['Demurrage'])}</td>
+            <td class="num">{fmt_rp(r['Biaya tambahan'])}</td>
+            <td class="num"><b>{fmt_rp(r['Total'])}</b></td>
+            <td class="center">{status_badge}</td>
+        </tr>
+        """)
+
+    st.markdown(f"""
+    <div class="dock-tbl-wrap">
+        <table class="dock-tbl">
+            <thead>
+                <tr>
+                    <th>Skenario</th>
+                    <th class="num">Bay</th>
+                    <th class="num">Tim</th>
+                    <th class="num">Forklift</th>
+                    <th class="num">Karyawan</th>
+                    <th class="num">Tunggu (mnt)</th>
+                    <th class="num">Luber</th>
+                    <th class="num">Demurrage</th>
+                    <th class="num">Biaya Tambahan</th>
+                    <th class="num">Total / Hari</th>
+                    <th class="center">Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {''.join(rows_html)}
+            </tbody>
+        </table>
+    </div>
+    """, unsafe_allow_html=True)
 
 
 # Pulihkan sesi dari query param jika Remember Me aktif
@@ -823,7 +962,7 @@ with tabs[1]:
     m[1].metric("Rata-rata Tunggu", f"{base['avg_wait']:.0f} mnt")
     m[2].metric("Tunggu Terlama", f"{base['max_wait']:.0f} mnt")
     m[3].metric("Puncak Meluber", f"{base['max_overflow']:.1f} truk")
-    m[4].metric("Demurrage / Hari", f"Rp {base['demurrage']:,.0f}")
+    m[4].metric("Demurrage / Hari", fmt_rp(base["demurrage"]))
 
     hours = np.arange(len(base["queue"])) / 2
     fig = px.area(
@@ -947,7 +1086,7 @@ with tabs[3]:
             col.plotly_chart(donut, use_container_width=True)
         st.markdown(f'<div class="chart-note">{build_donut_explanation(rows)}</div>', unsafe_allow_html=True)
 
-        st.dataframe(df, use_container_width=True, hide_index=True)
+        render_scenario_table(df)
         st.download_button(
             "⬇️ Unduh Laporan (CSV)",
             df.to_csv(index=False, sep=";").encode("utf-8-sig"),
@@ -981,7 +1120,7 @@ with tabs[3]:
                     <span class="rank-tag" style="background:{bg};color:{fg};">{tag}</span>
                     <div class="rank-name">{row['Skenario']}</div>
                     <div class="rank-meta">
-                        Total: <b>Rp {row['Total']:,.0f}/hari</b><br>
+                        Total: <b>{fmt_rp(row['Total'])}/hari</b><br>
                         Tunggu: <b>{row['Tunggu (mnt)']} mnt</b> • Luber: <b>{row['Luber (truk)']} truk</b><br>
                         Karyawan: <b>{row['Karyawan']} orang</b> • {note}
                     </div>
