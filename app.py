@@ -5,7 +5,6 @@ import json
 import random
 import re
 import time
-
 import google.generativeai as genai
 import numpy as np
 import pandas as pd
